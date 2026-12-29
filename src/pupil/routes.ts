@@ -41,15 +41,24 @@ export function createPupilApp(deps: PupilDeps): Hono {
     return throttleState(recent.map((r) => r.createdAt), rule, at);
   }
 
-  /** Чи просилося з цієї адреси забагато різних телефонів. Той самий телефон, що чекає й питає знову, рахується раз. */
-  async function tooManyDevices(prefix: string, tag: string) {
-    const at = now();
-    const createdAt = { gt: new Date(at.getTime() - THROTTLE_RULES.DEVICE.windowMs) };
-    const key = prefix + tag;
-    if (!(await db.authAttempt.findFirst({ where: { kind: "DEVICE", key, createdAt } }))) await db.authAttempt.create({ data: { kind: "DEVICE", key, createdAt: at } });
-    const seen = await db.authAttempt.findMany({ where: { kind: "DEVICE", key: { startsWith: prefix }, createdAt }, distinct: ["key"], orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { key: true } });
-    // Хто попросився в межах ліміту, чекає далі, навіть якщо потім з тієї ж адреси посипалися інші.
-    return !seen.slice(0, THROTTLE_RULES.DEVICE.limit).some((x) => x.key === key);
+  let deviceQueue: Promise<unknown> = Promise.resolve();
+  /**
+   * Чи просилося з цієї адреси забагато різних телефонів. Той самий телефон, що чекає й питає знову, рахується раз;
+   * відхилений у лічильник не потрапляє. Перевірки йдуть по черзі, щоб пачка запитів не пройшла разом.
+   */
+  function tooManyDevices(prefix: string, tag: string): Promise<boolean> {
+    const run = async () => {
+      const at = now();
+      const createdAt = { gt: new Date(at.getTime() - THROTTLE_RULES.DEVICE.windowMs) };
+      const key = prefix + tag;
+      if (await db.authAttempt.findFirst({ where: { kind: "DEVICE", key, createdAt } })) return false;
+      if ((await db.authAttempt.count({ where: { kind: "DEVICE", key: { startsWith: prefix }, createdAt } })) >= THROTTLE_RULES.DEVICE.limit) return true;
+      await db.authAttempt.create({ data: { kind: "DEVICE", key, createdAt: at } });
+      return false;
+    };
+    const result = deviceQueue.then(run, run);
+    deviceQueue = result.catch(() => undefined);
+    return result;
   }
 
   /** Збір: скільки учнів уже на зв'язку — радар на телефоні без імен. */
@@ -240,7 +249,7 @@ export function createPupilApp(deps: PupilDeps): Hono {
       if (mine) return err(c, 409, "device-used", `З цього телефона вже зайшов учень «${mine.pupil.fullName}». Якщо помилився — скажи вчителю, він відпустить ім’я.`);
     }
     if (attempt.deviceId && attempt.deviceId !== deviceId) {
-      const tag = deviceTag(attempt.id, deviceId);
+      const tag = deviceTag(key, attempt.id, deviceId);
       if (await tooManyDevices(`${ipOf(c)}|${attempt.id}|`, tag)) return err(c, 429, "throttled", throttleMessage(THROTTLE_RULES.DEVICE.windowMs));
       await db.attempt.update({ where: { id: attempt.id }, data: { pendingDeviceId: deviceId } });
       const code = deviceCode(tag);

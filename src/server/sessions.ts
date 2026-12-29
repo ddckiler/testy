@@ -68,9 +68,9 @@ export async function startSessionForAll(db: Db, sessionId: string, now = new Da
  * Учень з іншого телефона (сів старий, зайняли його ім'я): учитель дозволяє — старий телефон більше не діє.
  * `tag` — відбиток телефона, код якого бачив учитель: якщо тим часом попросився інший телефон, нічого не міняємо.
  */
-export async function allowPendingDevice(db: Db, attemptId: string, tag: string, now = new Date()) {
+export async function allowPendingDevice(db: Db, key: Uint8Array, attemptId: string, tag: string, now = new Date()) {
   const a = await db.attempt.findUniqueOrThrow({ where: { id: attemptId } });
-  if (!a.pendingDeviceId || deviceTag(a.id, a.pendingDeviceId) !== tag) return a;
+  if (!a.pendingDeviceId || deviceTag(key, a.id, a.pendingDeviceId) !== tag) return a;
   await db.attempt.updateMany({ where: { id: a.id, pendingDeviceId: a.pendingDeviceId }, data: { deviceId: a.pendingDeviceId, pendingDeviceId: null, joinedAt: a.joinedAt ?? now } });
   return db.attempt.findUniqueOrThrow({ where: { id: a.id } });
 }

@@ -10,8 +10,8 @@ type Lesson = Awaited<ReturnType<typeof seedLesson>>;
 type Json = Record<string, unknown> & { error?: string; message?: string };
 
 /** Телефон учня: своя кука й свій id пристрою. */
-function phone(l: Lesson, deviceId: string) {
-  const app = createPupilApp({ db: l.db, key: l.key });
+function phone(l: Lesson, deviceId: string, now?: () => Date) {
+  const app = createPupilApp({ db: l.db, key: l.key, now });
   let cookie = "";
   const call = async (method: string, path: string, body?: unknown) => {
     const res = await app.request(path, { method, headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }, body: body ? JSON.stringify(body) : undefined });
@@ -44,13 +44,13 @@ describe("join by name, no PIN", () => {
     expect(r.json.error).toBe("other-device");
     expect(r.json.message).toMatch(/учитель підтвердить/);
     expect((await attemptOf(l, 0)).pendingDeviceId).toBe("phone-b-2222");
-    const id = (await attemptOf(l, 0)).id, tag = deviceTag(id, "phone-b-2222");
+    const id = (await attemptOf(l, 0)).id, tag = deviceTag(l.key, id, "phone-b-2222");
     expect(r.json.message).toContain(deviceCode(tag));
     // Поки вчитель дивився на код, попросився третій телефон: дозвіл йому не дістається.
     await phone(l, "phone-c-3333").join(0);
-    expect((await allowPendingDevice(l.db, id, tag)).deviceId).toBe("phone-a-1111");
+    expect((await allowPendingDevice(l.db, l.key, id, tag)).deviceId).toBe("phone-a-1111");
     await b.join(0);
-    await allowPendingDevice(l.db, id, tag);
+    await allowPendingDevice(l.db, l.key, id, tag);
     expect((await b.join(0)).status).toBe(200);
     expect((await a.call("GET", "/api/me")).status).toBe(401);
   });
@@ -64,6 +64,22 @@ describe("join by name, no PIN", () => {
     expect((await phone(l, "made-up-5").join(0)).status).toBe(429);
     expect((await attemptOf(l, 0)).pendingDeviceId).toBe("made-up-3");
     expect((await b.join(0)).json.error).toBe("other-device");
+  });
+
+  test("at most 5 different phones from one address in any 5 minutes, also when they come spaced out or at once", async () => {
+    const l = await seedLesson({ joinMode: "list" });
+    await phone(l, "phone-a-1111").join(0);
+    const start = Date.now(), admitted: number[] = [];
+    for (let i = 0; i < 40; i++) {
+      const at = start + i * 30_000;
+      if ((await phone(l, `spaced-out-${i}`, () => new Date(at)).join(0)).status === 409) admitted.push(at);
+    }
+    for (const at of admitted) expect(admitted.filter((x) => x >= at && x < at + 5 * 60_000).length).toBeLessThanOrEqual(5);
+    expect(admitted.length).toBeGreaterThan(5);
+
+    const app = createPupilApp({ db: l.db, key: l.key, now: () => new Date(start + 86_400_000) });
+    const burst = await Promise.all(Array.from({ length: 12 }, (_, i) => app.request("/api/join", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessionId: l.session.id, pupilId: l.pupils[0].id, deviceId: `burst-${i}-xxxx` }) })));
+    expect(burst.filter((r) => r.status === 409)).toHaveLength(5);
   });
 
   test("one phone is one pupil in a lesson", async () => {

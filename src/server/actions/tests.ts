@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import type { Difficulty } from "@/lib/questions/levels";
 import { requireTeacher } from "@/server/auth";
 import { getDb } from "@/server/db";
+import { getSigningKey } from "@/server/keys";
 import { overrideAnswer } from "@/server/grading";
 import { enqueue } from "@/server/jobs";
 import { deleteSession, deleteTest, sessionDeletionBlock, testDeletionBlock } from "@/server/removal";
@@ -101,7 +102,7 @@ export async function approveDevice(form: FormData): Promise<void> {
   const db = await getDb();
   const a = await db.attempt.findFirst({ where: { id: String(form.get("attemptId")), session: { test: { teacherId: teacher.id } } } });
   if (!a?.pendingDeviceId) return;
-  await allowPendingDevice(db, a.id, String(form.get("device") ?? ""));
+  await allowPendingDevice(db, await getSigningKey(db), a.id, String(form.get("device") ?? ""));
   revalidatePath(`/sessions/${a.sessionId}`);
 }
 

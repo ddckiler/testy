@@ -6,6 +6,7 @@ import { deviceTag } from "@/lib/device-code";
 import { pupilLabels } from "@/lib/pupil-labels";
 import { requireTeacher } from "@/server/auth";
 import { getDb } from "@/server/db";
+import { getSigningKey } from "@/server/keys";
 import { hotspotState, hotspotSupported } from "@/server/hotspot";
 import { pupilUrls, wifiQr } from "@/server/network";
 
@@ -38,6 +39,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   const qtype = new Map(session.test.questions.map((q) => [q.id, q]));
   const labels = new Map(pupilLabels(session.attempts.map((a) => a.pupil)).map((p) => [p.id, p.label]));
 
+  const key = await getSigningKey(db);
   const rows: Row[] = session.attempts.map((a) => {
     const variant = JSON.parse(a.variant) as VariantItem[];
     const answers = new Map(a.answers.map((x) => [x.questionId, x]));
@@ -66,7 +68,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
       joinedAt: a.joinedAt,
       answered: a.answers.filter((x) => x.position !== null || (x.text ?? "").trim()).length,
       total: variant.length,
-      pendingDevice: a.pendingDeviceId ? deviceTag(a.id, a.pendingDeviceId) : null,
+      pendingDevice: a.pendingDeviceId ? deviceTag(key, a.id, a.pendingDeviceId) : null,
       grade12: a.grade12,
       points: a.points,
       maxPoints: a.maxPoints,
