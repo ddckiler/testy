@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 
-import { deviceCode } from "@/lib/device-code";
+import { deviceCode, deviceTag } from "@/lib/device-code";
 import { createPupilApp } from "@/pupil/routes";
 import { allowPendingDevice, releaseAttempt } from "@/server/sessions";
 
@@ -44,15 +44,26 @@ describe("join by name, no PIN", () => {
     expect(r.json.error).toBe("other-device");
     expect(r.json.message).toMatch(/учитель підтвердить/);
     expect((await attemptOf(l, 0)).pendingDeviceId).toBe("phone-b-2222");
-    const id = (await attemptOf(l, 0)).id, code = deviceCode(id, "phone-b-2222");
-    expect(r.json.message).toContain(code);
+    const id = (await attemptOf(l, 0)).id, tag = deviceTag(id, "phone-b-2222");
+    expect(r.json.message).toContain(deviceCode(tag));
     // Поки вчитель дивився на код, попросився третій телефон: дозвіл йому не дістається.
     await phone(l, "phone-c-3333").join(0);
-    expect((await allowPendingDevice(l.db, id, code)).deviceId).toBe("phone-a-1111");
+    expect((await allowPendingDevice(l.db, id, tag)).deviceId).toBe("phone-a-1111");
     await b.join(0);
-    await allowPendingDevice(l.db, id, code);
+    await allowPendingDevice(l.db, id, tag);
     expect((await b.join(0)).status).toBe(200);
     expect((await a.call("GET", "/api/me")).status).toBe(401);
+  });
+
+  test("trying many made-up phones to match a code is cut off; a phone that keeps asking is not", async () => {
+    const l = await seedLesson({ joinMode: "list" });
+    await phone(l, "phone-a-1111").join(0);
+    const b = phone(l, "phone-b-2222");
+    for (let i = 0; i < 12; i++) expect((await b.join(0)).json.error).toBe("other-device");
+    for (let i = 0; i < 4; i++) expect((await phone(l, `made-up-${i}`).join(0)).status).toBe(409);
+    expect((await phone(l, "made-up-5").join(0)).status).toBe(429);
+    expect((await attemptOf(l, 0)).pendingDeviceId).toBe("made-up-3");
+    expect((await b.join(0)).json.error).toBe("other-device");
   });
 
   test("one phone is one pupil in a lesson", async () => {

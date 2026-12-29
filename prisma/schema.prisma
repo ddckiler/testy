@@ -257,7 +257,7 @@ model Setting {
 /// Невдалі спроби PIN і пароля (логіка — src/lib/auth/throttle.ts).
 model AuthAttempt {
   id        String   @id @default(cuid())
-  /// PIN | PIN_IP | TEACHER
+  /// PIN | PIN_IP | DEVICE | TEACHER
   kind      String
   key       String
   createdAt DateTime @default(now())

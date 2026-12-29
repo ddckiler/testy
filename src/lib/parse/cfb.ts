@@ -32,22 +32,27 @@ function openCfb(data: Uint8Array): { names: string[]; read: () => Map<string, U
 
   // Таблиця розміщення (FAT): номери її секторів — у заголовку (109) і в ланцюжку DIFAT.
   const fatSectors: number[] = [];
+  const seen = new Set<number>();
+  // Межа — ще під час збирання: повторів і зайвих секторів у справжньому файлі немає.
+  const addFat = (s: number) => {
+    if (s === FREE || s === END) return;
+    if (seen.has(s) || fatSectors.length >= maxSectors) throw new Error(BROKEN);
+    seen.add(s);
+    fatSectors.push(s);
+  };
   for (let i = 0; i < 109; i++) {
-    const s = u32(0x4c + i * 4);
-    if (s !== FREE && s !== END) fatSectors.push(s);
+    addFat(u32(0x4c + i * 4));
   }
   for (let dif = u32(0x44), guard = 0; dif !== END && dif !== FREE && guard <= maxSectors; guard++) {
     const per = sectorSize / 4 - 1;
     for (let i = 0; i < per; i++) {
-      const s = u32(at(dif) + i * 4);
-      if (s !== FREE && s !== END) fatSectors.push(s);
+      addFat(u32(at(dif) + i * 4));
     }
     dif = u32(at(dif) + per * 4);
   }
   const fat: number[] = [];
   for (const s of fatSectors) for (let i = 0; i < sectorSize / 4 && at(s) + i * 4 + 4 <= data.length; i++) fat.push(u32(at(s) + i * 4));
 
-  if (fatSectors.length > maxSectors) throw new Error(BROKEN);
   const chain = (start: number, next: (n: number) => number, max = maxSectors) => {
     const out: number[] = [];
     for (let s = start; s !== END && s !== FREE; ) {

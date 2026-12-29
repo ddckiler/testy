@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import QRCode from "qrcode";
 
 import type { VariantItem } from "@/lib/variants/build";
-import { deviceCode } from "@/lib/device-code";
+import { deviceTag } from "@/lib/device-code";
 import { pupilLabels } from "@/lib/pupil-labels";
 import { requireTeacher } from "@/server/auth";
 import { getDb } from "@/server/db";
@@ -66,7 +66,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
       joinedAt: a.joinedAt,
       answered: a.answers.filter((x) => x.position !== null || (x.text ?? "").trim()).length,
       total: variant.length,
-      pendingDevice: a.pendingDeviceId ? deviceCode(a.id, a.pendingDeviceId) : null,
+      pendingDevice: a.pendingDeviceId ? deviceTag(a.id, a.pendingDeviceId) : null,
       grade12: a.grade12,
       points: a.points,
       maxPoints: a.maxPoints,

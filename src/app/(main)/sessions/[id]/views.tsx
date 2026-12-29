@@ -7,6 +7,7 @@ import { icons } from "@/components/icons";
 import { DeleteForm } from "@/components/delete-form";
 import { cx } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
+import { deviceCode } from "@/lib/device-code";
 import { pupils as pupilsWord } from "@/lib/plural";
 import { toggleHotspot } from "@/server/actions/network";
 import { approveDevice, endSession, releasePupil, removeSession, startForAll } from "@/server/actions/tests";
@@ -22,7 +23,7 @@ export type Row = {
   joinedAt: Date | null;
   answered: number;
   total: number;
-  /** Код телефона, що проситься під це ім'я. */
+  /** Відбиток телефона, що проситься під це ім'я. */
   pendingDevice: string | null;
   grade12: number | null;
   points: number | null;
@@ -172,8 +173,8 @@ function DeviceRequests({ rows }: { rows: Row[] }) {
         .map((r) => (
           <form key={r.id} action={approveDevice} className="flex flex-col gap-2 rounded-xl border-2 border-orange bg-[#FBEBD4] p-3.5">
             <input type="hidden" name="attemptId" value={r.id} />
-            <input type="hidden" name="code" value={r.pendingDevice ?? ""} />
-            <div className="font-mono text-[11px] tracking-[0.16em] text-brown">ІНШИЙ ТЕЛЕФОН · КОД {r.pendingDevice}</div>
+            <input type="hidden" name="device" value={r.pendingDevice ?? ""} />
+            <div className="font-mono text-[11px] tracking-[0.16em] text-brown">ІНШИЙ ТЕЛЕФОН · КОД {deviceCode(r.pendingDevice!)}</div>
             <div className="text-sm">
               Під ім’ям <strong>{r.name}</strong> хочуть зайти з іншого телефона. Дозвольте, якщо це справді цей учень, — старий телефон від’єднається.
             </div>

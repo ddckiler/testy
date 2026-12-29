@@ -4,15 +4,17 @@
  *
  * - PIN — 5 за 5 хв на учня: діти помиляються, але п'ятий промах поспіль — уже перебір.
  * - PIN_IP — 30 за 5 хв з одного пристрою мережі: так один телефон не переб'є PIN-и всього класу.
+ * - DEVICE — 5 різних телефонів за 5 хв з однієї адреси під одне зайняте ім'я: інакше підібрали б чужий код.
  * - TEACHER — 5 за 15 хв на пароль вчителя.
  */
-export type ThrottleKind = "PIN" | "PIN_IP" | "TEACHER";
+export type ThrottleKind = "PIN" | "PIN_IP" | "DEVICE" | "TEACHER";
 export type ThrottleRule = { limit: number; windowMs: number };
 const MINUTE = 60_000;
 
 export const THROTTLE_RULES: Record<ThrottleKind, ThrottleRule> = {
   PIN: { limit: 5, windowMs: 5 * MINUTE },
   PIN_IP: { limit: 30, windowMs: 5 * MINUTE },
+  DEVICE: { limit: 5, windowMs: 5 * MINUTE },
   TEACHER: { limit: 5, windowMs: 15 * MINUTE },
 };
 

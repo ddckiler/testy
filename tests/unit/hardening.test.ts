@@ -55,6 +55,11 @@ describe("files that claim to be huge", () => {
     expect(() => unzipBounded(zip, undefined, { entry: 4000, total: 99_999, count: 9 })).toThrow();
     expect(() => unzipBounded(zip, undefined, { entry: 9000, total: 9000, count: 9 })).toThrow();
     expect(() => unzipBounded(zip, undefined, { entry: 9000, total: 99_999, count: 1 })).toThrow();
+    // Нестиснутий файл, що бреше про свій розмір у каталозі: рахуємо справжній.
+    const stored = zipSync({ "a.xml": new Uint8Array(5000) }, { level: 0 });
+    const central = stored.findIndex((_, i) => stored[i] === 0x50 && stored[i + 1] === 0x4b && stored[i + 2] === 1 && stored[i + 3] === 2);
+    new DataView(stored.buffer, stored.byteOffset).setUint32(central + 24, 1, true);
+    expect(() => unzipBounded(stored, undefined, { entry: 4000, total: 99_999, count: 9 })).toThrow();
     expect(detectFormat(zipSync({ "ppt/presentation.xml": strToU8("<x/>") }))).toBe("pptx");
   });
 
@@ -65,6 +70,10 @@ describe("files that claim to be huge", () => {
     const huge = good.slice();
     new DataView(huge.buffer).setUint32(dir + 0x78, 0xfffffff0, true);
     expect(() => readCfb(huge)).toThrow(/Пошкоджений/);
+    const repeated = good.slice();
+    const rv = new DataView(repeated.buffer);
+    rv.setUint32(0x50, rv.getUint32(0x4c, true), true);
+    expect(() => readCfb(repeated)).toThrow(/Пошкоджений/);
     const sectors = good.slice();
     new DataView(sectors.buffer).setUint16(0x1e, 30, true);
     expect(() => readCfb(sectors)).toThrow(/Пошкоджений/);

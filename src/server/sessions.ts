@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { deviceCode } from "@/lib/device-code";
+import { deviceTag } from "@/lib/device-code";
 import { pupilNeed, type Difficulty, type Level } from "@/lib/questions/levels";
 import { isCorrect } from "@/lib/scoring/choice";
 import { DEFAULT_GRADE_TABLE, isValidGradeTable, toGrade12 } from "@/lib/scoring/grade12";
@@ -66,11 +66,11 @@ export async function startSessionForAll(db: Db, sessionId: string, now = new Da
 
 /**
  * Учень з іншого телефона (сів старий, зайняли його ім'я): учитель дозволяє — старий телефон більше не діє.
- * `code` — той, що бачив учитель: якщо тим часом попросився інший телефон, нічого не міняємо.
+ * `tag` — відбиток телефона, код якого бачив учитель: якщо тим часом попросився інший телефон, нічого не міняємо.
  */
-export async function allowPendingDevice(db: Db, attemptId: string, code: string, now = new Date()) {
+export async function allowPendingDevice(db: Db, attemptId: string, tag: string, now = new Date()) {
   const a = await db.attempt.findUniqueOrThrow({ where: { id: attemptId } });
-  if (!a.pendingDeviceId || deviceCode(a.id, a.pendingDeviceId) !== code) return a;
+  if (!a.pendingDeviceId || deviceTag(a.id, a.pendingDeviceId) !== tag) return a;
   await db.attempt.updateMany({ where: { id: a.id, pendingDeviceId: a.pendingDeviceId }, data: { deviceId: a.pendingDeviceId, pendingDeviceId: null, joinedAt: a.joinedAt ?? now } });
   return db.attempt.findUniqueOrThrow({ where: { id: a.id } });
 }
