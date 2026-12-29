@@ -35,9 +35,10 @@ cpSync(join(root, ".next/standalone"), join(out, "teacher"), { recursive: true, 
 cpSync(join(root, ".next/static"), join(out, "teacher/.next/static"), { recursive: true });
 // sharp (оптимізація картинок Next) не потрібен — images.unoptimized; він ще й зібраний лише під цю машину.
 for (const dir of ["node_modules/sharp", "node_modules/@img"]) rmSync(join(out, "teacher", dir), { recursive: true, force: true });
-// Трасування instrumentation (міграції з process.cwd()) тягне теку build — попередні збірки, і інсталятор вкладав сам себе;
-// outputFileTracingExcludes діє лише на маршрути, тож прибираємо тут.
-rmSync(join(out, "teacher/build"), { recursive: true, force: true });
+// Трасування Next тягне в standalone всю теку проєкту (документи, тести, демо-базу, попередні збірки), і
+// outputFileTracingExcludes цього не спиняє. Тому лишаємо тільки те, з чого сервер справді працює.
+const TEACHER_KEEP = new Set([".next", "node_modules", "package.json", "server.js"]);
+for (const name of readdirSync(join(out, "teacher"))) if (!TEACHER_KEEP.has(name)) rmSync(join(out, "teacher", name), { recursive: true, force: true });
 
 // 2. Сервер учня і worker — по одному файлу, нативне й pdf.js — окремо.
 const banner = { js: 'import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);' };

@@ -24,6 +24,9 @@ for (const part of ["teacher", "server"]) {
 }
 for (const f of ["resources/server/node_modules/better-sqlite3/build/Release/better_sqlite3.node", "resources/teacher/node_modules/better-sqlite3/build/Release/better_sqlite3.node", "resources/node/node.exe", "resources/llama/vulkan/llama-server.exe", "resources/llama/cpu/llama-server.exe", "resources/teacher/server.js", "resources/server/pupil.mjs", "resources/server/worker.mjs", "resources/server/dict/uk_UA.dic", "resources/server/node_modules/hunspell-asm/package.json"])
   if (!existsSync(join(unpacked, f))) throw new Error(`в інсталяторі бракує ${f}`);
+// Нічого зайвого поруч із сервером учителя: внутрішні документи й бази розробки не мають поїхати до людей.
+const extra = readdirSync(join(unpacked, "resources/teacher")).filter((n) => ![".next", "node_modules", "package.json", "server.js"].includes(n));
+if (extra.length) throw new Error(`зайве в інсталяторі: ${extra.join(", ")}`);
 // Кожен нативний модуль в інсталяторі — Windows x64 DLL (з Mac сюди потрапити не має нічого).
 const walk = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith(".node") ? [join(d, e.name)] : []));
 for (const f of walk(join(unpacked, "resources"))) {

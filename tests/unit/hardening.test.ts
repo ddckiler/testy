@@ -78,4 +78,32 @@ describe("files that claim to be huge", () => {
     new DataView(sectors.buffer).setUint16(0x1e, 30, true);
     expect(() => readCfb(sectors)).toThrow(/Пошкоджений/);
   });
+
+  test("old Office: thousands of tiny streams over one long chain are read quickly", () => {
+    const S = 512, FAT = 109, DIR = 4000, DATA = 9500, END = 0xfffffffe;
+    const file = new Uint8Array((1 + FAT + DIR + DATA) * S);
+    const v = new DataView(file.buffer);
+    file.set([0xd0, 0xcf, 0x11, 0xe0]);
+    v.setUint16(0x1e, 9, true);
+    v.setUint16(0x20, 6, true);
+    v.setUint32(0x30, FAT, true); // каталог
+    v.setUint32(0x3c, END, true);
+    v.setUint32(0x44, END, true);
+    for (let i = 0; i < 109; i++) v.setUint32(0x4c + i * 4, i < FAT ? i : 0xffffffff, true);
+    const next = (s: number, n: number) => v.setUint32(S + s * 4, n, true);
+    for (let i = 0; i < DIR; i++) next(FAT + i, i === DIR - 1 ? END : FAT + i + 1);
+    for (let i = 0; i < DATA; i++) next(FAT + DIR + i, i === DATA - 1 ? END : FAT + DIR + i + 1);
+    for (let i = 0; i < DIR * 4; i++) {
+      const at = (1 + FAT) * S + i * 128;
+      const name = i ? `s${i}` : "Root Entry";
+      for (let c = 0; c < name.length; c++) v.setUint16(at + c * 2, name.charCodeAt(c), true);
+      v.setUint16(at + 0x40, name.length * 2 + 2, true);
+      file[at + 0x42] = i ? 2 : 5;
+      v.setUint32(at + 0x74, i ? FAT + DIR : END, true);
+      v.setUint32(at + 0x78, i ? 1 : 0, true);
+    }
+    const started = performance.now();
+    expect(readCfb(file).size).toBe(DIR * 4 - 1);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
 });

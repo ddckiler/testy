@@ -53,9 +53,9 @@ function openCfb(data: Uint8Array): { names: string[]; read: () => Map<string, U
   const fat: number[] = [];
   for (const s of fatSectors) for (let i = 0; i < sectorSize / 4 && at(s) + i * 4 + 4 <= data.length; i++) fat.push(u32(at(s) + i * 4));
 
-  const chain = (start: number, next: (n: number) => number, max = maxSectors) => {
+  const chain = (start: number, next: (n: number) => number, max = maxSectors, need = Infinity) => {
     const out: number[] = [];
-    for (let s = start; s !== END && s !== FREE; ) {
+    for (let s = start; s !== END && s !== FREE && out.length < need; ) {
       if (out.length >= max) throw new Error(BROKEN);
       out.push(s);
       s = next(s);
@@ -67,7 +67,8 @@ function openCfb(data: Uint8Array): { names: string[]; read: () => Map<string, U
     if (size > data.length) throw new Error(BROKEN);
     const out = new Uint8Array(size);
     let pos = 0;
-    for (const s of chain(start, (n) => fat[n])) {
+    // Ланцюжок — не довший за заявлений розмір: інакше тисячі порожніх потоків ходили б по всьому файлу.
+    for (const s of chain(start, (n) => fat[n], maxSectors, Math.ceil(size / sectorSize))) {
       const take = Math.min(sectorSize, size - pos, data.length - at(s));
       if (take <= 0) break;
       out.set(data.subarray(at(s), at(s) + take), pos);
@@ -98,7 +99,7 @@ function openCfb(data: Uint8Array): { names: string[]; read: () => Map<string, U
       if (size > miniStream.length) throw new Error(BROKEN);
       const out = new Uint8Array(size);
       let pos = 0;
-      for (const s of chain(start, (n) => miniFat[n], miniFat.length)) {
+      for (const s of chain(start, (n) => miniFat[n], miniFat.length, Math.ceil(size / miniSize))) {
         const take = Math.min(miniSize, size - pos);
         if (take <= 0) break;
         out.set(miniStream.subarray(s * miniSize, s * miniSize + take), pos);
