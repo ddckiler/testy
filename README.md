@@ -24,7 +24,14 @@ The interface, the prompts and the spelling checks are in Ukrainian. In the app 
 
 The Windows build targets a laptop with 16 GB of RAM and a GPU with 8 GB. It falls back to the CPU, which is slower.
 
-## Run it
+## Install on Windows
+
+1. Download `Testy-Setup-0.2.9.exe` from [Releases](https://github.com/ddckiler/testy/releases/latest).
+2. Download the AI model, [`gemma-4-E4B_q4_0-it.gguf`](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf/resolve/main/gemma-4-E4B_q4_0-it.gguf) (5 GB).
+3. Run the installer. It is not code-signed, so Windows shows a warning: choose "More info", then "Run anyway".
+4. On first start, point the app to the model file. It copies the file once, and after that no internet is needed.
+
+## Run from source
 
 You need Node.js 22.12+, [llama.cpp](https://github.com/ggml-org/llama.cpp) (`brew install llama.cpp`) and the 5 GB model file `gemma-4-E4B_q4_0-it.gguf` from [Hugging Face](https://huggingface.co/google/gemma-4-E4B-it-qat-q4_0-gguf), placed in `~/.cache/testy/models` (or set `TESTY_MODEL`).
 
@@ -60,6 +67,10 @@ The app stores a pupil's name, class, PIN, answers and grades, only on the teach
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). The teacher's guide, in Ukrainian, is in [docs/instrukciya-vchytelia.md](docs/instrukciya-vchytelia.md).
+
+## Who makes it
+
+Made by Dmytro Dovhyi at [akula&Co](https://akulaco.com.ua).
 
 ## License
 
