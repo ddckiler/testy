@@ -22,7 +22,8 @@ export type Row = {
   joinedAt: Date | null;
   answered: number;
   total: number;
-  pendingDevice: boolean;
+  /** Код телефона, що проситься під це ім'я. */
+  pendingDevice: string | null;
   grade12: number | null;
   points: number | null;
   maxPoints: number | null;
@@ -171,7 +172,8 @@ function DeviceRequests({ rows }: { rows: Row[] }) {
         .map((r) => (
           <form key={r.id} action={approveDevice} className="flex flex-col gap-2 rounded-xl border-2 border-orange bg-[#FBEBD4] p-3.5">
             <input type="hidden" name="attemptId" value={r.id} />
-            <div className="font-mono text-[11px] tracking-[0.16em] text-brown">ІНШИЙ ТЕЛЕФОН</div>
+            <input type="hidden" name="code" value={r.pendingDevice ?? ""} />
+            <div className="font-mono text-[11px] tracking-[0.16em] text-brown">ІНШИЙ ТЕЛЕФОН · КОД {r.pendingDevice}</div>
             <div className="text-sm">
               Під ім’ям <strong>{r.name}</strong> хочуть зайти з іншого телефона. Дозвольте, якщо це справді цей учень, — старий телефон від’єднається.
             </div>
@@ -341,7 +343,7 @@ export function LessonView({ session, rows, join, now }: { session: { id: string
             {online.map((r, i) => {
               const finished = r.status === "submitted" || r.status === "graded";
               const p = finished ? spot(i, 0.1 + 0.06 * (k++ % 3)) : spot(i, 0.88 - 0.55 * (r.total ? r.answered / r.total : 0));
-              return <Blip key={r.id} x={p.x} y={p.y} name={r.short} color={r.pendingDevice ? "#D9822B" : finished ? "#8CC85A" : r.answered ? "#E3B23C" : "#EDE6D3"} ping={r.pendingDevice || (!finished && !r.answered)} />;
+              return <Blip key={r.id} x={p.x} y={p.y} name={r.short} color={r.pendingDevice ? "#D9822B" : finished ? "#8CC85A" : r.answered ? "#E3B23C" : "#EDE6D3"} ping={!!r.pendingDevice || (!finished && !r.answered)} />;
             })}
           </RadarFrame>
           <div className="flex flex-wrap justify-center gap-4 font-mono text-[11px] tracking-[0.1em] text-muted">

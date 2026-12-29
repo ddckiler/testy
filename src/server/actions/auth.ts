@@ -2,11 +2,11 @@
 
 import { redirect } from "next/navigation";
 
-import { hashSecret, verifySecret } from "@/lib/auth/password";
-import { THROTTLE_RULES, throttleMessage, throttleState } from "@/lib/auth/throttle";
+import { hashSecret } from "@/lib/auth/password";
 import { signIn, signOut } from "@/server/auth";
 import { getDb } from "@/server/db";
 import { consumeResetToken, resetTokenValid } from "@/server/password-reset";
+import { checkTeacherPassword } from "@/server/teacher-login";
 
 export type FormState = { error?: string; ok?: string } | null;
 
@@ -25,17 +25,9 @@ export async function setupTeacher(_: FormState, form: FormData): Promise<FormSt
 }
 
 export async function login(_: FormState, form: FormData): Promise<FormState> {
-  const db = await getDb();
-  const now = new Date();
-  const rule = THROTTLE_RULES.TEACHER;
-  const recent = await db.authAttempt.findMany({ where: { kind: "TEACHER", key: "local", createdAt: { gt: new Date(now.getTime() - rule.windowMs) } }, orderBy: { createdAt: "desc" }, take: rule.limit });
-  const state = throttleState(recent.map((r) => r.createdAt), rule, now);
-  if (state.blocked) return { error: throttleMessage(state.retryAfterMs) };
-  const teacher = await db.teacher.findFirst({ orderBy: { createdAt: "asc" } });
-  if (!teacher || !(await verifySecret(String(form.get("password") ?? ""), teacher.passwordHash))) {
-    await db.authAttempt.create({ data: { kind: "TEACHER", key: "local" } });
-    return { error: "Неправильний пароль." };
-  }
+  const checked = await checkTeacherPassword(await getDb(), String(form.get("password") ?? ""));
+  if ("error" in checked) return { error: checked.error };
+  const { teacher } = checked;
   await signIn(teacher);
   redirect("/");
 }

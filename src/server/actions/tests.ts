@@ -101,7 +101,7 @@ export async function approveDevice(form: FormData): Promise<void> {
   const db = await getDb();
   const a = await db.attempt.findFirst({ where: { id: String(form.get("attemptId")), session: { test: { teacherId: teacher.id } } } });
   if (!a?.pendingDeviceId) return;
-  await allowPendingDevice(db, a.id);
+  await allowPendingDevice(db, a.id, String(form.get("code") ?? ""));
   revalidatePath(`/sessions/${a.sessionId}`);
 }
 

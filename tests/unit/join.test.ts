@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { deviceCode } from "@/lib/device-code";
 import { createPupilApp } from "@/pupil/routes";
 import { allowPendingDevice, releaseAttempt } from "@/server/sessions";
 
@@ -43,7 +44,13 @@ describe("join by name, no PIN", () => {
     expect(r.json.error).toBe("other-device");
     expect(r.json.message).toMatch(/учитель підтвердить/);
     expect((await attemptOf(l, 0)).pendingDeviceId).toBe("phone-b-2222");
-    await allowPendingDevice(l.db, (await attemptOf(l, 0)).id);
+    const id = (await attemptOf(l, 0)).id, code = deviceCode(id, "phone-b-2222");
+    expect(r.json.message).toContain(code);
+    // Поки вчитель дивився на код, попросився третій телефон: дозвіл йому не дістається.
+    await phone(l, "phone-c-3333").join(0);
+    expect((await allowPendingDevice(l.db, id, code)).deviceId).toBe("phone-a-1111");
+    await b.join(0);
+    await allowPendingDevice(l.db, id, code);
     expect((await b.join(0)).status).toBe(200);
     expect((await a.call("GET", "/api/me")).status).toBe(401);
   });

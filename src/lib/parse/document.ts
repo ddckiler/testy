@@ -1,9 +1,10 @@
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8 } from "fflate";
 
 import { readCfb } from "./cfb";
 import { paragraphText } from "./odp";
 import { textLines } from "./text";
 import type { ParsedSlide } from "./types";
+import { unzipBounded } from "./unzip";
 
 /**
  * Документи замість презентацій: Word (.docx, .doc), LibreOffice Writer (.odt), текст (.txt).
@@ -66,7 +67,7 @@ const decodeXml = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").r
 
 /** Word .docx: абзаци <w:p>, заголовок — за стилем («Heading 1», «Заголовок 1», «Title») чи рівнем у змісті. */
 export function parseDocx(data: Uint8Array): ParsedSlide[] {
-  const files = unzipSync(data, { filter: (f) => f.name === "word/document.xml" || f.name === "word/styles.xml" });
+  const files = unzipBounded(data, (f) => f.name === "word/document.xml" || f.name === "word/styles.xml");
   if (!files["word/document.xml"]) throw new Error("У файлі немає word/document.xml");
   const doc = strFromU8(files["word/document.xml"]);
   const styles = files["word/styles.xml"] ? strFromU8(files["word/styles.xml"]) : "";
@@ -86,7 +87,7 @@ export function parseDocx(data: Uint8Array): ParsedSlide[] {
 
 /** LibreOffice Writer .odt: <text:h> — заголовки, <text:p> — абзаци. */
 export function parseOdt(data: Uint8Array): ParsedSlide[] {
-  const files = unzipSync(data, { filter: (f) => f.name === "content.xml" });
+  const files = unzipBounded(data, (f) => f.name === "content.xml");
   if (!files["content.xml"]) throw new Error("У файлі немає content.xml");
   const xml = strFromU8(files["content.xml"]);
   const body = xml.match(/<office:text\b[\s\S]*<\/office:text>/)?.[0] ?? xml;

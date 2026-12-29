@@ -1,6 +1,7 @@
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8 } from "fflate";
 
 import type { ParsedSlide } from "./types";
+import { unzipBounded } from "./unzip";
 
 const decode = (s: string) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, "&");
 
@@ -14,7 +15,7 @@ const paragraphs = (xml: string) => [...xml.matchAll(/<text:(?:p|h)\b[^>]*>([\s\
 
 /** ODP (LibreOffice Impress) → слайди: <draw:page> по черзі, нотатки — з <presentation:notes>. */
 export function parseOdp(data: Uint8Array): ParsedSlide[] {
-  const files = unzipSync(data, { filter: (f) => f.name === "content.xml" });
+  const files = unzipBounded(data, (f) => f.name === "content.xml");
   if (!files["content.xml"]) throw new Error("У файлі немає content.xml");
   const xml = strFromU8(files["content.xml"]);
   return [...xml.matchAll(/<draw:page\b([^>]*)>([\s\S]*?)<\/draw:page>/g)].map((m, i) => {

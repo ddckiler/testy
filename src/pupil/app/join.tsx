@@ -46,7 +46,7 @@ export function Pupils({ session, pupils, onJoined }: { session: OpenSession; pu
   const [pin, setPin] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [waiting, setWaiting] = useState<{ label: string; again: () => Promise<ApiResult<Attempt>> } | null>(null);
+  const [waiting, setWaiting] = useState<{ label: string; message: string; again: () => Promise<ApiResult<Attempt>> } | null>(null);
   const pinRef = useRef<HTMLInputElement>(null);
   const byPin = session.joinMode === "pin";
   const shown = useMemo(() => pupils.filter((p) => p.label.toLowerCase().indexOf(q.trim().toLowerCase()) >= 0), [pupils, q]);
@@ -64,7 +64,7 @@ export function Pupils({ session, pupils, onJoined }: { session: OpenSession; pu
     }
     if (r.error === "other-device" && !byPin) {
       setPicked(null);
-      return setWaiting({ label, again });
+      return setWaiting({ label, message: r.message, again });
     }
     // Тезки в класі: хай знайде себе в списку.
     if (r.error === "several") setQ(name.trim().split(/\s+/)[0] ?? "");
@@ -117,7 +117,7 @@ export function Pupils({ session, pupils, onJoined }: { session: OpenSession; pu
         <Radar label="Чекаємо, поки вчитель підтвердить" />
         <div class="panel">
           <div class="label">{waiting.label}</div>
-          <div>З іншого телефона вже зайшли під цим ім’ям. Якщо це ти — учитель натисне «Дозволити», і тест відкриється тут сам. Якщо в класі є тезка — допиши до імені першу літеру по батькові.</div>
+          <div>{waiting.message} Тест відкриється тут сам. Якщо в класі є тезка — допиши до імені першу літеру по батькові.</div>
         </div>
         <button class="link" onClick={() => setWaiting(null)}>
           ◂ Це не я — назад

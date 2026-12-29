@@ -1,8 +1,9 @@
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8 } from "fflate";
 
-import { isCfb, readCfb } from "./cfb";
+import { cfbNames, isCfb } from "./cfb";
 import { looksLikeText } from "./text";
 import type { PresentationFormat } from "./types";
+import { zipListing } from "./unzip";
 
 const startsWith = (data: Uint8Array, bytes: number[], at = 0) => bytes.every((b, i) => data[at + i] === b);
 
@@ -15,7 +16,7 @@ export function detectFormat(data: Uint8Array): PresentationFormat | "xlsx" | "x
   if (isCfb(data)) {
     let names: string[];
     try {
-      names = [...readCfb(data).keys()];
+      names = cfbNames(data);
     } catch {
       return null;
     }
@@ -26,20 +27,20 @@ export function detectFormat(data: Uint8Array): PresentationFormat | "xlsx" | "x
   }
   // Архів — за повним підписом: текст теж може починатися з «PK» чи «BM».
   if (startsWith(data, [0x50, 0x4b, 0x03, 0x04])) {
-    let files: Record<string, Uint8Array>;
+    let listing: ReturnType<typeof zipListing>;
     try {
-      files = unzipSync(data, { filter: (f) => f.name === "mimetype" || f.name.endsWith(".xml") || f.name.endsWith(".iwa") });
+      listing = zipListing(data);
     } catch {
       return null;
     }
-    const names = Object.keys(files);
+    const { names, mimetype } = listing;
     // .pptx, .ppsx, .pptm, .potx — усе це ppt/presentation.xml.
     if (names.includes("ppt/presentation.xml")) return "pptx";
     if (names.includes("word/document.xml")) return "docx";
     if (names.includes("xl/workbook.xml")) return "xlsx";
     if (names.some((n) => n.startsWith("Index/") && n.endsWith(".iwa"))) return "key";
-    if (names.includes("content.xml") && files.mimetype) {
-      const mime = strFromU8(files.mimetype);
+    if (names.includes("content.xml") && mimetype) {
+      const mime = strFromU8(mimetype);
       if (mime.includes("opendocument.presentation")) return "odp";
       if (mime.includes("opendocument.text")) return "odt";
       if (mime.includes("opendocument.spreadsheet")) return "ods";

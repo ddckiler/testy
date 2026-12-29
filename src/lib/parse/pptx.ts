@@ -1,6 +1,7 @@
-import { strFromU8, unzipSync, type Unzipped } from "fflate";
+import { strFromU8, type Unzipped } from "fflate";
 
 import type { ParsedSlide } from "./types";
+import { unzipBounded } from "./unzip";
 
 const decode = (s: string) =>
   s
@@ -72,7 +73,7 @@ function resolve(baseDir: string, target: string): string {
 
 /** PPTX → слайди в порядку показу (`presentation.xml`, а не за назвами файлів). */
 export function parsePptx(data: Uint8Array): ParsedSlide[] {
-  const files = unzipSync(data);
+  const files = unzipBounded(data);
   const presentation = files["ppt/presentation.xml"];
   if (!presentation) throw new Error("У файлі немає ppt/presentation.xml");
   const presRels = rels(files, "ppt/_rels/presentation.xml.rels");
@@ -107,7 +108,7 @@ const IMAGE_EXT = /\.(png|jpe?g|bmp|webp|gif)$/i;
 
 /** Картинки кожного слайда (у порядку показу), лише ті, що вміє прочитати OCR. */
 export function pptxSlideImages(data: Uint8Array): Map<number, Uint8Array[]> {
-  const files = unzipSync(data);
+  const files = unzipBounded(data);
   const presRels = rels(files, "ppt/_rels/presentation.xml.rels");
   const order = [...strFromU8(files["ppt/presentation.xml"]).matchAll(/<p:sldId\b[^>]*\br:id="([^"]+)"/g)].map((m) => m[1]);
   const out = new Map<number, Uint8Array[]>();

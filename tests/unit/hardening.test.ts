@@ -1,0 +1,72 @@
+import { strToU8, zipSync } from "fflate";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, test } from "vitest";
+
+import { hashSecret } from "@/lib/auth/password";
+import { detectFormat } from "@/lib/parse";
+import { readCfb } from "@/lib/parse/cfb";
+import { unzipBounded } from "@/lib/parse/unzip";
+import { createPupilApp } from "@/pupil/routes";
+import { submitAttempt } from "@/server/sessions";
+import { checkTeacherPassword } from "@/server/teacher-login";
+
+import { freshDb } from "../helpers/db";
+import { seedLesson } from "../helpers/lesson";
+
+test("parallel wrong teacher passwords cannot slip past the limit; a right one leaves no trace", async () => {
+  const { db } = await freshDb();
+  await db.teacher.create({ data: { name: "Вчитель", passwordHash: await hashSecret("правильний") } });
+  expect(await checkTeacherPassword(db, "правильний")).toHaveProperty("teacher");
+  expect(await db.authAttempt.count()).toBe(0);
+  const all = await Promise.all(Array.from({ length: 12 }, () => checkTeacherPassword(db, "хибний")));
+  expect(all.filter((r) => r.error === "Неправильний пароль.").length).toBeLessThanOrEqual(5);
+  expect((await checkTeacherPassword(db, "правильний")).error).toMatch(/Забагато/);
+});
+
+test("an answer whose body arrives after the test was handed in is refused", async () => {
+  const l = await seedLesson();
+  const app = createPupilApp({ db: l.db, key: l.key });
+  const headers = { "content-type": "application/json" };
+  const res = await app.request("/api/join", { method: "POST", headers, body: JSON.stringify({ sessionId: l.session.id, pupilId: l.pupils[0].id, pin: l.pins[0], deviceId: "phone-slow-1" }) });
+  const cookie = res.headers.get("set-cookie")!.split(";")[0];
+  const { attemptId, questions } = (await res.json()) as { attemptId: string; questions: { id: string }[] };
+  let send = () => {};
+  const body = new ReadableStream<Uint8Array>({
+    start(ctl) {
+      send = () => {
+        ctl.enqueue(new TextEncoder().encode(JSON.stringify({ questionId: questions[0].id, position: 2 })));
+        ctl.close();
+      };
+    },
+  });
+  const slow = app.request("/api/answer", { method: "PUT", headers: { ...headers, cookie }, body, duplex: "half" } as RequestInit);
+  await new Promise((r) => setTimeout(r, 100));
+  await submitAttempt(l.db, attemptId);
+  send();
+  expect((await slow).status).toBe(403);
+  expect((await l.db.answer.findFirstOrThrow({ where: { attemptId, questionId: questions[0].id } })).position).toBeNull();
+});
+
+describe("files that claim to be huge", () => {
+  test("zip: limits per file, in total and by count; detection does not unpack", () => {
+    const zip = zipSync({ "a.xml": new Uint8Array(5000), "b.xml": new Uint8Array(5000) });
+    expect(Object.keys(unzipBounded(zip))).toEqual(["a.xml", "b.xml"]);
+    expect(() => unzipBounded(zip, undefined, { entry: 4000, total: 99_999, count: 9 })).toThrow();
+    expect(() => unzipBounded(zip, undefined, { entry: 9000, total: 9000, count: 9 })).toThrow();
+    expect(() => unzipBounded(zip, undefined, { entry: 9000, total: 99_999, count: 1 })).toThrow();
+    expect(detectFormat(zipSync({ "ppt/presentation.xml": strToU8("<x/>") }))).toBe("pptx");
+  });
+
+  test("old Office: a declared stream size or sector size beyond the file is an error, not an allocation", () => {
+    const good = new Uint8Array(readFileSync(join(import.meta.dirname, "../fixtures/decks/medytsyna.doc")));
+    expect(readCfb(good).has("WordDocument")).toBe(true);
+    const dir = (new DataView(good.buffer, good.byteOffset).getUint32(0x30, true) + 1) * 512;
+    const huge = good.slice();
+    new DataView(huge.buffer).setUint32(dir + 0x78, 0xfffffff0, true);
+    expect(() => readCfb(huge)).toThrow(/Пошкоджений/);
+    const sectors = good.slice();
+    new DataView(sectors.buffer).setUint16(0x1e, 30, true);
+    expect(() => readCfb(sectors)).toThrow(/Пошкоджений/);
+  });
+});

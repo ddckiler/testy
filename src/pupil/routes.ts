@@ -4,6 +4,7 @@ import { getCookie, setCookie } from "hono/cookie";
 import { verifySecret } from "@/lib/auth/password";
 import { THROTTLE_RULES, throttleMessage, throttleState, type ThrottleKind } from "@/lib/auth/throttle";
 import { PUPIL_COOKIE, signPupilToken, verifyPupilToken } from "@/lib/auth/tokens";
+import { deviceCode } from "@/lib/device-code";
 import { pupilLabels } from "@/lib/pupil-labels";
 import { cleanPupilName, sameName } from "@/lib/pupil-name";
 import type { VariantItem } from "@/lib/variants/build";
@@ -229,7 +230,8 @@ export function createPupilApp(deps: PupilDeps): Hono {
     }
     if (attempt.deviceId && attempt.deviceId !== deviceId) {
       await db.attempt.update({ where: { id: attempt.id }, data: { pendingDeviceId: deviceId } });
-      return err(c, 409, "other-device", byPin ? "Тест уже почато на іншому пристрої. Попроси вчителя дозволити цей." : "Це ім’я вже на зв’язку з іншого телефона. Якщо це ти — учитель підтвердить.");
+      const code = deviceCode(attempt.id, deviceId);
+      return err(c, 409, "other-device", byPin ? `Тест уже почато на іншому пристрої. Попроси вчителя дозволити цей — код ${code}.` : `Це ім’я вже на зв’язку з іншого телефона. Якщо це ти — учитель підтвердить код ${code}.`);
     }
     // Збір: учень на зв'язку, але починає разом з усіма; хто прийшов після старту — одразу.
     const joinedAt = now();
@@ -267,11 +269,12 @@ export function createPupilApp(deps: PupilDeps): Hono {
   });
 
   app.put("/api/answer", async (c) => {
+    // Спершу тіло запиту: якби читали його після перевірок, повільний запит дописав би відповідь уже по завершенні.
+    const body = await c.req.json<{ questionId?: string; position?: number | null; text?: string | null; changedAt?: string }>().catch(() => ({}) as Record<string, never>);
     const a = await current(c);
     if (!a) return err(c, 401, "no-attempt", "Увійди ще раз.");
     if (notStarted(a.session)) return err(c, 403, "not-started", "Тест ще не почався.");
     if (a.status !== "in_progress" || a.session.status !== "open") return err(c, 403, "closed", "Тест уже здано.");
-    const body = await c.req.json<{ questionId?: string; position?: number | null; text?: string | null; changedAt?: string }>().catch(() => ({}) as Record<string, never>);
     const variant = JSON.parse(a.variant) as VariantItem[];
     const item = variant.find((v) => v.questionId === body.questionId);
     if (!item) return err(c, 400, "bad-question", "Такого питання в тебе немає.");
@@ -281,13 +284,25 @@ export function createPupilApp(deps: PupilDeps): Hono {
     const changedAt = client > now() ? now() : client;
     const position = item.order && Number.isInteger(body.position) && (body.position as number) >= 0 && (body.position as number) < item.order.length ? (body.position as number) : null;
     const text = item.order ? null : String(body.text ?? "").slice(0, 5000);
-    const prev = await db.answer.findUnique({ where: { attemptId_questionId: { attemptId: a.id, questionId: item.questionId } } });
-    if (prev && prev.changedAt > changedAt) return c.json({ ok: true, kept: "newer" });
-    await db.answer.upsert({
-      where: { attemptId_questionId: { attemptId: a.id, questionId: item.questionId } },
-      create: { attemptId: a.id, questionId: item.questionId, position, text, changedAt },
-      update: { position, text, changedAt },
-    });
+    const saved = await db.$transaction(
+      async (tx) => {
+        // Перша дія — запис: він бере блокування бази, тож здати чи закрити тест посеред збереження вже не можна.
+        const { count } = await tx.attempt.updateMany({ where: { id: a.id, deviceId: a.deviceId, status: "in_progress" }, data: { deviceId: a.deviceId } });
+        const s = await tx.session.findUniqueOrThrow({ where: { id: a.sessionId } });
+        if (!count || s.status !== "open" || (s.endsAt && now() >= s.endsAt)) return "closed";
+        const prev = await tx.answer.findUnique({ where: { attemptId_questionId: { attemptId: a.id, questionId: item.questionId } } });
+        if (prev && prev.changedAt > changedAt) return "newer";
+        await tx.answer.upsert({
+          where: { attemptId_questionId: { attemptId: a.id, questionId: item.questionId } },
+          create: { attemptId: a.id, questionId: item.questionId, position, text, changedAt },
+          update: { position, text, changedAt },
+        });
+        return "ok";
+      },
+      { maxWait: 10_000, timeout: 10_000 },
+    );
+    if (saved === "closed") return err(c, 403, "closed", "Тест уже здано.");
+    if (saved === "newer") return c.json({ ok: true, kept: "newer" });
     return c.json({ ok: true });
   });
 
