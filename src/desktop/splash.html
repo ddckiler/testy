@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="uk">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; font-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+    <title>Ухилес27</title>
+    <style>
+      /* Запуск у стилі А «Польова карта»: компас, перевірка перед стартом, модель з флешки. */
+      @font-face { font-family: "Rubik Dirt"; src: url(fonts/rubik-dirt.woff2) format("woff2"); }
+      @font-face { font-family: "IBM Plex Sans"; src: url(fonts/plex-sans-400.woff2) format("woff2"); font-weight: 400; }
+      @font-face { font-family: "IBM Plex Sans"; src: url(fonts/plex-sans-600.woff2) format("woff2"); font-weight: 600; }
+      @font-face { font-family: "IBM Plex Mono"; src: url(fonts/plex-mono-600.woff2) format("woff2"); font-weight: 600; }
+      * { box-sizing: border-box; }
+      body { margin: 0; height: 100vh; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; font: 16px/1.5 "IBM Plex Sans", "Segoe UI", sans-serif; color: #22261b;
+        background-color: #ede6d3; background-image: repeating-radial-gradient(ellipse 60% 48% at 50% 46%, transparent 0 26px, rgba(110, 96, 60, 0.13) 26px 27.5px); }
+      .coords { position: absolute; top: 20px; left: 26px; right: 26px; display: flex; justify-content: space-between; font: 600 12px "IBM Plex Mono", monospace; letter-spacing: 0.16em; color: #8c7f5e; }
+      .compass { position: relative; width: 200px; height: 200px; }
+      .compass svg { position: absolute; inset: 0; }
+      .orbit { animation: orbit 40s linear infinite; }
+      .needle { transform-origin: 100px 100px; animation: wobble 3.4s ease-in-out infinite; }
+      .brand { text-align: center; }
+      .brand b { display: block; font: 400 46px/1 "Rubik Dirt", "IBM Plex Sans", sans-serif; letter-spacing: 0.04em; color: #2f3820; }
+      .brand span { font: 600 12px "IBM Plex Mono", monospace; letter-spacing: 0.18em; color: #5e604f; }
+      .check { position: relative; width: min(520px, 90vw); padding: 18px 20px; border-radius: 14px; background: rgba(247, 243, 232, 0.94); border: 1.5px solid #b9aa82; font: 600 14px "IBM Plex Mono", monospace; display: flex; flex-direction: column; gap: 10px; }
+      .check .t { font-size: 11px; letter-spacing: 0.2em; color: #5e604f; }
+      .row { display: flex; align-items: center; gap: 10px; animation: rise 0.35s ease-out both; }
+      .row .dots { flex: 1; border-bottom: 2px dotted #b9aa82; transform: translateY(-4px); }
+      .row .st { min-width: 130px; text-align: right; }
+      .row.wait .st { color: #8c7f5e; }
+      .row.run .st { color: #d9822b; animation: blink 0.9s steps(1) infinite; }
+      .row.ok .st { color: #3f6b25; }
+      .cells { display: grid; grid-template-columns: repeat(10, 10px); gap: 2px; }
+      .cells span { height: 12px; background: #d8cdaf; }
+      .cells span.on { background: #4e5b31; }
+      .ready { position: absolute; right: -14px; top: -18px; padding: 2px 10px; border: 3px solid #a6261c; border-radius: 6px; font: 400 20px "Rubik Dirt", sans-serif; color: #a6261c; transform: rotate(-8deg); animation: stamp 0.5s ease-out both; }
+      #model { width: min(520px, 90vw); padding: 18px 20px; border-radius: 14px; background: #2f3820; color: #ede6d3; display: flex; flex-direction: column; gap: 10px; }
+      #model[hidden] { display: none; }
+      #model h2 { margin: 0; font: 400 24px "Rubik Dirt", sans-serif; letter-spacing: 0.02em; }
+      #model p { margin: 0; font-size: 15px; color: #c9c7a6; }
+      button { font: 700 16px "IBM Plex Sans", sans-serif; letter-spacing: 0.04em; min-height: 52px; padding: 0 20px; border-radius: 10px; border: 0; background: #e3b23c; color: #22261b; cursor: pointer; }
+      .tip { position: absolute; bottom: 22px; font-size: 14px; color: #5e604f; }
+      @keyframes orbit { to { transform: rotate(360deg); } }
+      @keyframes wobble { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(10deg); } }
+      @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+      @keyframes stamp { 0% { opacity: 0; transform: scale(1.8) rotate(-14deg); } 60% { opacity: 1; transform: scale(0.94) rotate(-8deg); } 100% { transform: rotate(-8deg); } }
+      @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div class="coords" aria-hidden="true"><span>50°27′ ПН. Ш.</span><span>30°31′ СХ. Д.</span></div>
+    <div class="compass" aria-hidden="true">
+      <svg class="orbit" width="200" height="200" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="94" fill="none" stroke="#4E5B31" stroke-width="2" stroke-dasharray="3 9" />
+        <g font-family="IBM Plex Mono, monospace" font-size="13" font-weight="600" fill="#4E5B31" text-anchor="middle"><text x="100" y="24">Пн</text><text x="182" y="105">Сх</text><text x="100" y="186">Пд</text><text x="18" y="105">Зх</text></g>
+      </svg>
+      <svg width="200" height="200" viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="62" fill="#F7F3E8" stroke="#2F3820" stroke-width="3" />
+        <g class="needle"><path d="M100 46l10 54h-20z" fill="#A6261C" /><path d="M100 154l-10-54h20z" fill="#2F3820" /></g>
+        <circle cx="100" cy="100" r="7" fill="#E3B23C" stroke="#2F3820" stroke-width="2" />
+      </svg>
+    </div>
+    <div class="brand"><b>Ухилес27</b><span>ТЕСТИ З ПРЕЗЕНТАЦІЙ · БЕЗ ІНТЕРНЕТУ</span></div>
+    <div class="check" role="status" aria-live="polite">
+      <div class="t">ПЕРЕВІРКА ПЕРЕД ЗАПУСКОМ</div>
+      <div class="row wait" id="r-model"><span>Модель ШІ</span><span class="dots"></span><span class="cells" id="cells" hidden></span><span class="st">чекає</span></div>
+      <div class="row wait" id="r-ai"><span>ШІ</span><span class="dots"></span><span class="st">чекає</span></div>
+      <div class="row wait" id="r-app"><span>Програма</span><span class="dots"></span><span class="st">чекає</span></div>
+      <span class="ready" id="ready" hidden>ГОТОВО ДО РОБОТИ</span>
+    </div>
+    <div id="model" hidden>
+      <h2>Модель ШІ з флешки</h2>
+      <p>Вставте флешку з файлом моделі (закінчується на .gguf) і виберіть його. Копіювання триває кілька хвилин, це потрібно лише раз.</p>
+      <button id="choose">ВИБРАТИ ФАЙЛ МОДЕЛІ ▸</button>
+      <p>Без моделі програма працюватиме з вашими питаннями й банками з файлу.</p>
+    </div>
+    <div class="tip">Порада: під час складання питань тримайте ноутбук у розетці.</div>
+    <script>
+      // Назва розшифровується, як заголовки на екранах очікування.
+      (() => {
+        const el = document.querySelector(".brand b");
+        const text = el.textContent;
+        const abc = "АБВГДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ0123456789";
+        if (navigator.webdriver || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        const start = Date.now();
+        const tick = () => {
+          const p = (Date.now() - start) / 900;
+          const open = Math.floor(Math.min(1, p) * text.length);
+          el.textContent = p >= 1 ? text : [...text].map((ch, i) => (i < open ? ch : abc[Math.floor(Math.random() * abc.length)])).join("");
+          if (p < 1) setTimeout(tick, 45);
+        };
+        tick();
+      })();
+      const set = (id, cls, text) => {
+        const r = document.getElementById(id);
+        r.className = "row " + cls;
+        r.querySelector(".st").textContent = text;
+      };
+      const cells = document.getElementById("cells");
+      for (let i = 0; i < 10; i++) cells.appendChild(document.createElement("span"));
+      // Рядки перевірки — зі статусів оболонки (src/desktop/main.ts).
+      window.testy.onStatus((s) => {
+        const pct = /Копіюю модель: (\d+)%/.exec(s);
+        if (pct) {
+          cells.hidden = false;
+          [...cells.children].forEach((c, i) => c.classList.toggle("on", i < Math.round(Number(pct[1]) / 10)));
+          return set("r-model", "run", pct[1] + "%");
+        }
+        if (/Перевіряю, що модель/.test(s)) return set("r-model", "run", "перевіряю");
+        if (/Потрібен файл моделі/.test(s)) return set("r-model", "run", "потрібна флешка");
+        if (/ШІ на відеокарті/.test(s)) return set("r-model", "ok", "✓ готова"), set("r-ai", "run", "відеокарта…");
+        if (/ШІ на процесорі/.test(s)) return set("r-model", "ok", "✓ готова"), set("r-ai", "run", "процесор…");
+        if (/Запускаю ШІ/.test(s)) return set("r-model", "ok", "✓ готова"), set("r-ai", "run", "вмикаю…");
+        if (/Без моделі/.test(s)) return set("r-model", "wait", "без моделі"), set("r-ai", "wait", "вимкнено");
+        if (/Запускаю програму/.test(s)) return set("r-app", "run", "запускаю…");
+        if (/Відкриваю програму/.test(s)) {
+          if (!/без|вимкнено/.test(document.querySelector("#r-ai .st").textContent)) set("r-ai", "ok", "✓ на зв’язку");
+          set("r-app", "ok", "✓ відкриваю");
+          document.getElementById("ready").hidden = false;
+        }
+      });
+      window.testy.onNeedModel(() => (document.getElementById("model").hidden = false));
+      document.getElementById("choose").onclick = async () => {
+        document.getElementById("model").hidden = true;
+        const r = await window.testy.chooseModel();
+        if (r === "skip") set("r-model", "wait", "без моделі");
+      };
+    </script>
+  </body>
+</html>

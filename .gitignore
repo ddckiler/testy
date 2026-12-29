@@ -1,0 +1,25 @@
+node_modules/
+.next/
+dist/
+out/
+.env*
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.models/
+.DS_Store
+
+# Next
+.next/
+next-env.d.ts
+# Дані розробки й тестів
+data/
+data-demo/
+test-results/
+playwright-report/
+src/generated/
+*.tsbuildinfo
+build/
+build-res/*.exe
+.gstack/

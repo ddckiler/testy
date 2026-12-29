@@ -1,0 +1,74 @@
+{
+ "raw": "{\n  \"questions\": [\n    {\n      \"options\": [\n        {\n          \"label\": \"А\",\n          \"correct\": true,\n          \"true_by_slides\": true\n        },\n        {\n          \"label\": \"Б\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"В\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"Г\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        }\n      ],\n      \"ambiguous\": false,\n      \"language_ok\": true\n    },\n    {\n      \"options\": [\n        {\n          \"label\": \"А\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"Б\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"В\",\n          \"correct\": false,\n          \"true_by_slides\": true\n        },\n        {\n          \"label\": \"Г\",\n          \"correct\": true,\n          \"true_by_slides\": true\n        }\n      ],\n      \"ambiguous\": false,\n      \"language_ok\": true\n    },\n    {\n      \"options\": [\n        {\n          \"label\": \"А\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"Б\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"В\",\n          \"correct\": true,\n          \"true_by_slides\": true\n        },\n        {\n          \"label\": \"Г\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        }\n      ],\n      \"ambiguous\": false,\n      \"language_ok\": true\n    },\n    {\n      \"options\": [\n        {\n          \"label\": \"А\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"Б\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"В\",\n          \"correct\": true,\n          \"true_by_slides\": true\n        },\n        {\n          \"label\": \"Г\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        }\n      ],\n      \"ambiguous\": false,\n      \"language_ok\": true\n    },\n    {\n      \"options\": [\n        {\n          \"label\": \"А\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"Б\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"В\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"Г\",\n          \"correct\": true,\n          \"true_by_slides\": true\n        }\n      ],\n      \"ambiguous\": false,\n      \"language_ok\": true\n    },\n    {\n      \"options\": [\n        {\n          \"label\": \"А\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"Б\",\n          \"correct\": true,\n          \"true_by_slides\": true\n        },\n        {\n          \"label\": \"В\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        },\n        {\n          \"label\": \"Г\",\n          \"correct\": false,\n          \"true_by_slides\": false\n        }\n      ],\n      \"ambiguous\": false,\n      \"language_ok\": true\n    }\n  ]\n}",
+ "ms": 136731,
+ "outTokens": 3079,
+ "request": {
+  "system": "Ти — суворий рецензент шкільних тестів. Перевіряєш питання лише за слайдами презентації. Відповідай тільки за схемою.",
+  "user": "Слайди презентації «fotosyntez»:\n[Слайд 6] Рівняння фотосинтезу Сумарне рівняння: 6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂ (на світлі, за участю хлорофілу). Із шести молекул вуглекислого газу і шести молекул води утворюється одна молекула глюкози і шість молекул кисню.\n[Слайд 7] Світлова фаза Світлова фаза відбувається лише на світлі в мембранах тилакоїдів хлоропласта. Енергія світла розщеплює молекули води — це називають фотолізом води. Саме під час фотолізу води виділяється кисень.\n[Слайд 8] Темнова фаза Темнова фаза може відбуватися і на світлі, і в темряві, у стромі хлоропласта. У ній вуглекислий газ перетворюється на глюкозу. Для цього використовується енергія, накопичена у світловій фазі.\n[Слайд 9] Що відбувається з глюкозою Частину глюкози рослина витрачає на дихання. З глюкози утворюється крохмаль — запасна речовина рослин. Крохмаль можна виявити в листку за допомогою йоду: він забарвлюється в синій колір.\n[Слайд 10] Дослід із крохмалем Рослину на дві доби ставлять у темряву, щоб із листків зник крохмаль. Потім частину листка закривають чорним папером і виставляють рослину на світло. Після обробки йодом синіє лише та частина листка, що була на світлі. Дослід доводить, що крохмаль утворюється лише на світлі.\n\nПитання:\n1. Яка речовина утворюється з глюкози як запасна речовина рослин?\n   А) крохмаль\n   Б) молекула кисню\n   В) вуглекислий газ\n   Г) молекула води\n\n2. Що показує результат досліду з крохмалем після виставлення рослини на світло?\n   А) весь листок забарвлюється в синій колір\n   Б) листок не змінює колір під дією йоду\n   В) крохмаль зникає у темряві повністю\n   Г) синіє лише та частина листка, що була на світлі\n\n3. Які речовини є початковими компонентами для здійснення фотосинтезу?\n   А) Крохмаль та світло\n   Б) Вода та кисень\n   В) Вуглекислий газ та вода\n   Г) Кисень та глюкоза\n\n4. Який процес відбувається під впливом світла у мембранах тилакоїдів?\n   А) Виділення кисню з крохмалю\n   Б) Накопичення енергії у стромі\n   В) Розщеплення молекул води\n   Г) Утворення глюкози з CO2\n\n5. Яка основна дія темнової фази фотосинтезу?\n   А) Розщеплення води на елементи\n   Б) Збір енергії з сонячного світла\n   В) Виділення кисню у навколишнє середовище\n   Г) Перетворення вуглекислого газу на глюкозу\n\n6. Звідки бере енергію для роботи темнової фази?\n   А) З теплової енергії навколишнього середовища\n   Б) З енергії, накопиченої у світловій фазі\n   В) З самого вуглекислого газу\n   Г) З хімічних сполук у стромі\n\nДля кожного питання по черзі, для кожного варіанта А, Б, В, Г:\n- correct = true, лише якщо цей варіант прямо відповідає саме на поставлене питання (на «чому» — причина, на «коли» — час, на «хто» — особа, на «що сталося» — подія) і це підтверджують слайди; інакше false;\n- true_by_slides = true, якщо це твердження правдиве або частково правдиве згідно зі слайдами (навіть якщо воно не відповідає на питання); false — якщо воно суперечить слайдам або вигадане. Приклад: на питання «Що з'ясував дослід?» варіант «Рослини поглинають вуглекислий газ» — true_by_slides = true, якщо слайди так кажуть, хоч дослід цього й не з'ясував.\nambiguous = true, якщо правильних варіантів кілька або жодного, або якщо питання можна зрозуміти по-різному.\nlanguage_ok = false, якщо в питанні чи варіантах є одруківки, неіснуючі слова, слова іншими мовами або граматичні помилки.",
+  "schema": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "questions"
+   ],
+   "properties": {
+    "questions": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "options",
+       "ambiguous",
+       "language_ok"
+      ],
+      "properties": {
+       "options": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": [
+          "label",
+          "correct",
+          "true_by_slides"
+         ],
+         "properties": {
+          "label": {
+           "type": "string",
+           "enum": [
+            "А",
+            "Б",
+            "В",
+            "Г"
+           ]
+          },
+          "correct": {
+           "type": "boolean"
+          },
+          "true_by_slides": {
+           "type": "boolean"
+          }
+         }
+        },
+        "minItems": 4,
+        "maxItems": 4
+       },
+       "ambiguous": {
+        "type": "boolean"
+       },
+       "language_ok": {
+        "type": "boolean"
+       }
+      }
+     },
+     "minItems": 6,
+     "maxItems": 6
+    }
+   }
+  },
+  "temperature": 0,
+  "maxTokens": 4500,
+  "thinking": "on"
+ }
+}

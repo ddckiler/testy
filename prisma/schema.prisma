@@ -1,0 +1,266 @@
+// Тести з презентацій. SQLite, один файл у теці даних (src/server/paths.ts).
+// Перелічувані значення — рядки (SQLite), допустимі значення — у коментарях.
+// JSON-поля — рядки з JSON, типи — у src/lib/**/types.ts.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Teacher {
+  id            String         @id @default(cuid())
+  name          String
+  passwordHash  String
+  /// Покоління сесій: +1 миттєво вбиває всі видані куки (як у PrintParadise).
+  sessionEpoch  Int            @default(0)
+  createdAt     DateTime       @default(now())
+  classes       Class[]
+  presentations Presentation[]
+  tests         Test[]
+}
+
+model Class {
+  id         String    @id @default(cuid())
+  teacherId  String
+  teacher    Teacher   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  /// «7-Б»
+  name       String
+  createdAt  DateTime  @default(now())
+  archivedAt DateTime?
+  pupils     Pupil[]
+  sessions   Session[]
+}
+
+/// Про учня — лише ім'я, клас і PIN.
+model Pupil {
+  id        String    @id @default(cuid())
+  classId   String
+  class     Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  fullName  String
+  pinHash   String
+  /// Сам PIN — учитель бачить його в «Класах»; вхід перевіряє хеш. Порожній — у записах до 19.10.2026.
+  pin       String?
+  position  Int
+  createdAt DateTime  @default(now())
+  removedAt DateTime?
+  attempts  Attempt[]
+}
+
+model Presentation {
+  id         String    @id @default(cuid())
+  teacherId  String
+  teacher    Teacher   @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  title      String
+  fileName   String
+  /// sha256 файлу; сам файл — files/<fileHash>
+  fileHash   String
+  /// pptx | pdf | ppt | odp | key
+  format     String
+  /// queued | parsing | ready | failed
+  status     String    @default("queued")
+  error      String?
+  createdAt  DateTime  @default(now())
+  /// В архіві: не в головному списку, тести й оцінки лишаються.
+  archivedAt DateTime?
+  slides     Slide[]
+  tests      Test[]
+}
+
+model Slide {
+  id             String       @id @default(cuid())
+  presentationId String
+  presentation   Presentation @relation(fields: [presentationId], references: [id], onDelete: Cascade)
+  n              Int
+  title          String
+  text           String
+  notes          String       @default("")
+  ocrText        String       @default("")
+  images         Int          @default(0)
+  included       Boolean      @default(true)
+
+  @@unique([presentationId, n])
+}
+
+model Test {
+  id              String       @id @default(cuid())
+  teacherId       String
+  teacher         Teacher      @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  presentationId  String
+  presentation    Presentation @relation(fields: [presentationId], references: [id], onDelete: Cascade)
+  title           String
+  /// easy | medium | hard
+  difficulty      String
+  choicePerPupil  Int
+  writtenPerPupil Int          @default(0)
+  timeLimitMin    Int?
+  /// draft | generating | ready | failed
+  status          String       @default("draft")
+  progressDone    Int          @default(0)
+  progressTotal   Int          @default(0)
+  /// Скільки питань не вдалося скласти до цілі банку.
+  shortfall       Int          @default(0)
+  error           String?
+  createdAt       DateTime     @default(now())
+  questions       Question[]
+  sessions        Session[]
+}
+
+model Question {
+  bankPart     Int          @default(0)
+  id          String         @id @default(cuid())
+  testId      String
+  test        Test           @relation(fields: [testId], references: [id], onDelete: Cascade)
+  /// choice | written
+  type        String
+  /// 1 згадати · 2 зрозуміти · 3 застосувати
+  level       Int
+  text        String
+  /// Правильна відповідь (choice).
+  answer      String         @default("")
+  /// JSON string[3]
+  distractors String         @default("[]")
+  explanation String         @default("")
+  /// JSON number[]
+  slides      String         @default("[]")
+  quote       String         @default("")
+  /// Зразкова відповідь (written).
+  reference   String         @default("")
+  /// JSON {text, points}[]
+  criteria    String         @default("[]")
+  maxPoints   Float          @default(1)
+  /// ai | teacher
+  source      String         @default("ai")
+  /// active | removed
+  status      String         @default("active")
+  createdAt   DateTime       @default(now())
+  editedAt    DateTime?
+  answers     Answer[]
+  examples    GradeExample[]
+}
+
+model Session {
+  id          String    @id @default(cuid())
+  testId      String
+  test        Test      @relation(fields: [testId], references: [id], onDelete: Cascade)
+  classId     String
+  class       Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  /// open | closed
+  status      String    @default("open")
+  openedAt    DateTime  @default(now())
+  /// Учитель запустив тест для всіх: з цієї миті учні бачать питання. Порожньо — збір.
+  startsAt    DateTime?
+  endsAt      DateTime?
+  closedAt    DateTime?
+  /// immediately | after_review
+  showGrade   String    @default("immediately")
+  /// immediately — правильні відповіді учень бачить одразу після перевірки; after_close — коли вчитель завершить тест (для контрольних)
+  showAnswers String    @default("immediately")
+  /// list — учень просто вибирає своє ім'я; pin — ще й PIN з картки (для контрольних)
+  joinMode    String    @default("list")
+  /// JSON number[12] — нижні межі у відсотках; [] = за замовчуванням
+  gradeTable  String    @default("[]")
+  attempts    Attempt[]
+}
+
+model Attempt {
+  id              String    @id @default(cuid())
+  sessionId       String
+  session         Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  pupilId         String
+  pupil           Pupil     @relation(fields: [pupilId], references: [id], onDelete: Cascade)
+  deviceId        String?
+  /// Інший пристрій, що чекає дозволу вчителя.
+  pendingDeviceId String?
+  /// JSON VariantItem[]
+  variant         String
+  seed            String
+  /// ready | in_progress | submitted | graded
+  status          String    @default("ready")
+  /// Учень увійшов з PIN — на радарі збору.
+  joinedAt        DateTime?
+  startedAt       DateTime?
+  submittedAt     DateTime?
+  gradedAt        DateTime?
+  points          Float?
+  maxPoints       Float?
+  grade12         Int?
+  tabSwitches     Int       @default(0)
+  pastes          Int       @default(0)
+  answers         Answer[]
+
+  @@unique([sessionId, pupilId])
+}
+
+model Answer {
+  id            String   @id @default(cuid())
+  attemptId     String
+  attempt       Attempt  @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId    String
+  question      Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  /// Вибрана позиція у варіанті (choice).
+  position      Int?
+  /// Письмова відповідь.
+  text          String?
+  /// Час зміни на пристрої учня: новіша зміна перемагає.
+  changedAt     DateTime
+  points        Float?
+  /// JSON вердикти ШІ за критеріями
+  verdicts      String   @default("[]")
+  feedback      String   @default("")
+  /// JSON string[] — «перевірте»
+  flags         String   @default("[]")
+  /// auto | ai | teacher
+  gradedBy      String?
+  teacherPoints Float?
+
+  @@unique([attemptId, questionId])
+}
+
+/// Виправлення вчителя — приклади для перевірки решти відповідей на питання.
+model GradeExample {
+  id         String   @id @default(cuid())
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answerText String
+  points     Float
+  verdicts   String
+  createdAt  DateTime @default(now())
+}
+
+model Job {
+  id         String    @id @default(cuid())
+  /// parse | generate | grade
+  kind       String
+  /// JSON
+  payload    String
+  priority   Int       @default(0)
+  /// queued | running | done | failed
+  status     String    @default("queued")
+  attempts   Int       @default(0)
+  error      String?
+  createdAt  DateTime  @default(now())
+  startedAt  DateTime?
+  finishedAt DateTime?
+
+  @@index([status, priority, createdAt])
+}
+
+model Setting {
+  key   String @id
+  value String
+}
+
+/// Невдалі спроби PIN і пароля (логіка — src/lib/auth/throttle.ts).
+model AuthAttempt {
+  id        String   @id @default(cuid())
+  /// PIN | PIN_IP | TEACHER
+  kind      String
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([kind, key, createdAt])
+}

@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Ухилес27 — відео-інструкція</title>
+<style>
+@font-face { font-family: Dirt; src: url(data:font/woff2;base64,__DIRT__) format("woff2"); }
+@font-face { font-family: Plex; font-weight: 400; src: url(data:font/woff2;base64,__PLEX400__) format("woff2"); }
+@font-face { font-family: Plex; font-weight: 600; src: url(data:font/woff2;base64,__PLEX600__) format("woff2"); }
+@font-face { font-family: PlexMono; font-weight: 600; src: url(data:font/woff2;base64,__MONO600__) format("woff2"); }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; }
+body {
+  position: relative;
+  font-family: Plex, sans-serif;
+  color: #FFFDF6;
+  background: #1c2216;
+  background-image: radial-gradient(1100px 700px at 28% 18%, #3a4624 0%, transparent 62%), radial-gradient(900px 640px at 88% 92%, #2c351d 0%, transparent 60%);
+}
+body::before {
+  content: ""; position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(255,253,246,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,253,246,.035) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+#tag { position: absolute; left: 26px; top: 11px; font: 600 15px/1 PlexMono, monospace; letter-spacing: .22em; color: #B9AA82; transition: opacity .4s; }
+#tag b { color: #E3B23C; font-weight: 600; }
+
+#win {
+  position: absolute; left: 0; top: 0; width: 1536px; height: 896px;
+  transform-origin: 0 0; transition: transform .9s cubic-bezier(.65,0,.35,1), opacity .6s;
+  border-radius: 10px; overflow: hidden; background: #EDE6D3;
+  box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.65);
+}
+#bar { height: 32px; background: #14180f; display: flex; align-items: center; padding-left: 14px; gap: 10px; font-size: 13px; color: #d6cfb8; }
+#bar .ico { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #E3B23C; position: relative; }
+#bar .ico::after { content: ""; position: absolute; left: 5px; top: 1px; width: 2px; height: 6px; background: #E3B23C; transform: rotate(35deg); }
+#bar .t { flex: 1; font-weight: 600; letter-spacing: .02em; }
+#bar .c { width: 46px; text-align: center; font-size: 14px; color: #8f8a76; }
+#teacher { display: block; width: 1536px; height: 864px; border: 0; background: #EDE6D3; }
+#shot { position: absolute; left: 0; top: 32px; width: 1536px; height: 864px; object-fit: cover; opacity: 0; transition: opacity .6s; background: #14180f; }
+#shot.on { opacity: 1; }
+
+#phone {
+  position: absolute; left: 0; top: 0; width: 418px; height: 872px; padding: 14px;
+  border-radius: 58px; background: #0d0e0b;
+  box-shadow: 0 30px 80px rgba(0,0,0,.6), inset 0 0 0 2px #2d2f27;
+  transform-origin: 0 0; transition: transform .9s cubic-bezier(.65,0,.35,1), opacity .6s;
+}
+#phone .screen { width: 390px; height: 844px; border-radius: 44px; overflow: hidden; background: #F7F3E8; }
+#phone .status { height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 40px; background: #F7F3E8; color: #22261B; font: 600 16px/1 -apple-system, "SF Pro Text", Plex, sans-serif; }
+#phone .status svg { display: block; }
+#phone iframe { display: block; width: 390px; height: 794px; border: 0; background: #F7F3E8; }
+#phone .island { position: absolute; left: 50%; top: 24px; width: 116px; height: 32px; margin-left: -58px; border-radius: 20px; background: #000; z-index: 2; }
+#phone .who { position: absolute; left: 0; right: 0; top: -40px; text-align: center; font: 600 16px/1 PlexMono, monospace; letter-spacing: .2em; color: #B9AA82; }
+
+body.l-teacher #win { transform: translate(192px, 40px) scale(1); }
+body.l-teacher #phone { transform: translate(1990px, 120px); }
+body.l-both #win { transform: translate(56px, 126px) scale(.8); }
+body.l-both #phone { transform: translate(1393px, 70px); }
+
+#sub {
+  position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%);
+  max-width: 1600px; width: max-content; padding: 13px 30px; border-radius: 14px;
+  background: rgba(13,16,9,.88); box-shadow: 0 10px 30px rgba(0,0,0,.35);
+  font-size: 35px; line-height: 1.27; font-weight: 600; text-align: center; text-wrap: balance;
+  transition: opacity .2s; z-index: 45;
+}
+#sub.off { opacity: 0; }
+
+#card {
+  position: absolute; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: radial-gradient(1000px 640px at 50% 45%, rgba(58,70,36,.985), rgba(20,24,14,.995)); backdrop-filter: blur(8px);
+  opacity: 0; transition: opacity .55s;
+}
+#card.on { opacity: 1; }
+#card .n { font: 180px/1 Dirt, sans-serif; color: #E3B23C; }
+#card .t { font: 104px/1.06 Dirt, sans-serif; color: #FFFDF6; text-align: center; max-width: 1600px; }
+#card .k { font: 600 22px/1 PlexMono, monospace; letter-spacing: .3em; color: #B9AA82; margin-top: 26px; }
+#card .t, #card .n { transform: translateY(18px); transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+#card.on .t, #card.on .n { transform: none; }
+
+#cur { position: absolute; left: 0; top: 0; z-index: 60; width: 36px; height: 36px; transform: translate(1700px, 700px); transition: transform .6s cubic-bezier(.45,0,.2,1), opacity .3s; filter: drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+#cur.off { opacity: 0; }
+.rip { position: absolute; z-index: 59; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; border: 4px solid #E3B23C; animation: rip .65s ease-out forwards; }
+@keyframes rip { from { transform: scale(.25); opacity: .95; } to { transform: scale(1.5); opacity: 0; } }
+#tag, #sub, #card, #cur, .rip, #shot, #phone .who, #phone .island { pointer-events: none; }
+</style>
+</head>
+<body class="l-teacher">
+<div id="tag"></div>
+<div id="win">
+  <div id="bar"><span class="ico"></span><span class="t">Ухилес27</span><span class="c">—</span><span class="c">☐</span><span class="c">✕</span></div>
+  <iframe id="teacher" name="teacher" src="about:blank"></iframe>
+  <img id="shot" alt="">
+</div>
+<div id="phone"><div class="who"></div><div class="island"></div><div class="screen"><div class="status"><span>9:41</span><span style="display:flex;gap:6px;align-items:center"><svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="#22261B"/><rect x="5" y="5.5" width="3" height="6.5" rx="1" fill="#22261B"/><rect x="10" y="3" width="3" height="9" rx="1" fill="#22261B"/><rect x="15" y="0" width="3" height="12" rx="1" fill="#22261B"/></svg><svg width="17" height="12" viewBox="0 0 17 12"><path d="M8.5 2.2c2.4 0 4.6.9 6.3 2.5l1.2-1.3A10.6 10.6 0 0 0 8.5.4 10.6 10.6 0 0 0 1 3.4l1.2 1.3A8.8 8.8 0 0 1 8.5 2.2Zm0 3.6c1.4 0 2.7.5 3.7 1.4l1.2-1.3a7.1 7.1 0 0 0-9.8 0l1.2 1.3c1-.9 2.3-1.4 3.7-1.4Zm0 3.6c.5 0 .9.2 1.2.5L8.5 11.3 7.3 9.9c.3-.3.7-.5 1.2-.5Z" fill="#22261B"/></svg><svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.5" fill="none" stroke="#22261B" opacity=".45"/><rect x="2" y="2" width="17" height="9" rx="2" fill="#22261B"/><path d="M25 4.5v4c.8-.3 1.3-1.1 1.3-2s-.5-1.7-1.3-2Z" fill="#22261B" opacity=".5"/></svg></span></div><iframe id="pupil" name="pupil" src="about:blank"></iframe></div></div>
+<div id="sub" class="off"></div>
+<div id="card"><div class="n"></div><div class="t"></div><div class="k"></div></div>
+<svg id="cur" class="off" viewBox="0 0 24 24"><path d="M3 2 L3 19.2 L7.7 14.9 L10.7 21.5 L13.5 20.3 L10.6 13.9 L16.9 13.9 Z" fill="#fff" stroke="#111" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<script>
+const $ = (id) => document.getElementById(id);
+window.stage = {
+  layout(name) { document.body.className = "l-" + name; },
+  tag(html) { $("tag").innerHTML = html; },
+  who(text) { document.querySelector("#phone .who").textContent = text; },
+  sub(text) {
+    const s = $("sub");
+    if (!text) { s.classList.add("off"); return; }
+    s.textContent = text;
+    s.classList.remove("off");
+  },
+  card(n, t, k) {
+    const c = $("card");
+    c.querySelector(".n").textContent = n || "";
+    c.querySelector(".n").style.display = n ? "" : "none";
+    c.querySelector(".t").textContent = t;
+    c.querySelector(".k").textContent = k || "УХИЛЕС27 · ВІДЕО-ІНСТРУКЦІЯ";
+    c.classList.add("on");
+  },
+  cardOff() { $("card").classList.remove("on"); },
+  cursor(x, y, ms) {
+    const c = $("cur");
+    c.classList.remove("off");
+    c.style.transitionDuration = ms + "ms, .3s";
+    c.style.transform = "translate(" + (x - 4.5) + "px," + (y - 3) + "px)";
+  },
+  cursorOff() { $("cur").classList.add("off"); },
+  ripple(x, y) {
+    const r = document.createElement("div");
+    r.className = "rip";
+    r.style.left = x + "px";
+    r.style.top = y + "px";
+    document.body.appendChild(r);
+    setTimeout(() => r.remove(), 800);
+  },
+  shot(src) {
+    const s = $("shot");
+    if (src) { s.src = src; s.classList.add("on"); } else s.classList.remove("on");
+  },
+};
+</script>
+</body>
+</html>
