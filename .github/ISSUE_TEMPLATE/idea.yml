@@ -1,0 +1,14 @@
+name: Idea / Пропозиція
+description: Something that would help in class / Що допомогло б на уроці
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What is hard to do now / Що зараз незручно
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How you would solve it / Як би ви це зробили
