@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Локальний гейт: GitHub Actions не використовуємо.
+# Локальний гейт: те саме, що перевіряє GitHub Actions (.github/workflows/ci.yml).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export NEXT_TELEMETRY_DISABLED=1
