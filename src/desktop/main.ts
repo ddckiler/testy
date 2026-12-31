@@ -243,8 +243,6 @@ function serverEnv(pupilPort: number): NodeJS.ProcessEnv {
     NEXT_TELEMETRY_DISABLED: "1",
     TESTY_DATA_DIR: DATA,
     TESTY_MIGRATIONS: join(appRoot, "server", "prisma", "migrations"),
-    // Словник правопису для складання питань (src/dict).
-    TESTY_DICT_DIR: join(appRoot, "server", "dict"),
     TESTY_PUPIL_PORT: String(pupilPort),
     TESTY_PUPIL_STATIC: join(appRoot, "pupil-static"),
     TESTY_LLM: "live",

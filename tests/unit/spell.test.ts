@@ -5,7 +5,7 @@ import { langCheck } from "@/lib/text/spell";
 // Слайди презентації: назви з них — не помилки, навіть з іншим закінченням.
 const SLIDES = "Національне приниження українців у Речі Посполитій. Богдан Хмельницький мав хутір Суботів. Регіментарі Потоцький і Калиновський. Тасколад агенції.";
 
-describe("offline spelling (uk_UA, Hunspell)", () => {
+describe("offline spelling (pravopys)", () => {
   test("words that do not exist are flagged with what the dictionary suggests", async () => {
     const lc = await langCheck(SLIDES);
     // Назва зі слайдів з помилкою — з виправленням, як на слайдах; іншим підказкам словника не віримо («сахар» → «савар»).

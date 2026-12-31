@@ -1,13 +1,10 @@
 /**
- * Правопис офлайн: Hunspell у WASM (hunspell-asm, MIT — без нативних
- * модулів, однаково на Маку й Windows) зі словником ВЕСУМ (`src/dict`, MPL 1.1).
+ * Правопис офлайн: бібліотека pravopys (Hunspell у WASM і словник ВЕСУМ, без нативних
+ * модулів — однаково на Маку й Windows).
  * Ловить слова, яких у мові немає: «Посполітій», «Провинція», «Війском», «лагерь».
  * Узгодження («польських шляхти») і слів не до речі («у патині атмосфери») не бачить.
  */
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-
-import { loadModule, type Hunspell } from "hunspell-asm";
+import { loadPravopys, type Pravopys } from "pravopys";
 
 import { editDistance, stripEnding } from "./normalize";
 
@@ -19,27 +16,13 @@ export type LangIssue = { fragment: string; fix?: string };
 /** Перевірка мови для однієї презентації. */
 export type LangCheck = { issues(text: string): Promise<LangIssue[]> };
 
-/** Тека словника: у програмі її передає оболонка (resources/server/dict), у розробці й тестах — `src/dict`. */
-export const dictDir = () => process.env.TESTY_DICT_DIR ?? join(process.cwd(), "src", "dict");
-
-let engine: Promise<Hunspell> | undefined;
-/** Словник вантажиться раз на процес: ~2,5 с і ~90 МБ пам'яті. */
-function hunspell(): Promise<Hunspell> {
-  engine ??= (async () => {
-    const factory = await loadModule();
-    const dir = dictDir();
-    const aff = factory.mountBuffer(readFileSync(join(dir, "uk_UA.aff")), "uk_UA.aff");
-    const dic = factory.mountBuffer(readFileSync(join(dir, "uk_UA.dic")), "uk_UA.dic");
-    return factory.create(aff, dic);
-  })();
-  return engine;
-}
+let speller: Promise<Pravopys> | undefined;
 
 /** Слово: літери (з наголосом), усередині — апостроф чи дефіс. */
 const WORDS = /[\p{L}\p{M}]+(?:['’ʼ-][\p{L}\p{M}]+)*/gu;
-const key = (w: string) => w.toLowerCase().replace(/[’ʼ]/g, "'").replace(/\p{M}/gu, "");
-/** Латиницю ловить foreignWords, а скорочення великими літерами («ШІ», «УФ», «ТЗ») словник не знає. */
-const skipped = (w: string) => /[a-z]/i.test(w) || w.length < 2 || (w === w.toUpperCase() && w.length <= 6);
+const key = (w: string) => w.toLowerCase().replace(/[’ʼ]/g, "'").replace(/\u0301/g, "");
+/** Скорочення великими літерами словник не знає; pravopys пропускає їх до п'яти літер. */
+const abbreviation = (w: string) => w === w.toUpperCase() && w.length <= 6;
 
 /**
  * Перевірка мови для презентації: слова з її слайдів (з будь-яким закінченням —
@@ -48,17 +31,19 @@ const skipped = (w: string) => /[a-z]/i.test(w) || w.length < 2 || (w === w.toUp
  * інші підказки словника бувають безглузді («сахар» → «савар», проба 20.10).
  */
 export async function langCheck(slidesText: string): Promise<LangCheck> {
-  const h = await hunspell();
-  const words = new Set((slidesText.match(WORDS) ?? []).map(key));
+  // Словник вантажиться раз на процес: ~0,3 с і ~150 МБ пам'яті.
+  const uk = await (speller ??= loadPravopys());
+  // pravopys називає хибну половину складного слова, тож і зі слайдів беремо слова цілими й частинами.
+  const words = new Set((slidesText.match(WORDS) ?? []).map(key).flatMap((w) => [w, ...w.split("-")]));
   const stems = new Set([...words].map(stripEnding));
   const known = (w: string) => words.has(key(w)) || stems.has(stripEnding(key(w)));
-  const ok = (w: string) => skipped(w) || h.spell(w.replace(/[’ʼ]/g, "'")) || known(w) || (w.includes("-") && w.split("-").every((p) => skipped(p) || h.spell(p) || known(p)));
   return {
     async issues(text) {
-      return [...new Set(String(text ?? "").match(WORDS) ?? [])]
-        .filter((w) => !ok(w))
+      const wrong = new Set(uk.check(String(text ?? ""), { suggestions: 0 }).map((x) => x.word));
+      return [...wrong]
+        .filter((w) => !known(w) && !abbreviation(w))
         .map((w) => {
-          const fix = h.suggest(w.replace(/[’ʼ]/g, "'")).slice(0, 3).find((x) => known(x) && editDistance(x, w) <= 2);
+          const fix = uk.suggest(w).find((x) => known(x) && editDistance(x, w) <= 2);
           return fix ? { fragment: w, fix } : { fragment: w };
         });
     },

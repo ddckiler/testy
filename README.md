@@ -15,7 +15,7 @@ The interface, the prompts and the spelling checks are in Ukrainian. In the app 
 ## What it does
 
 - Reads PPTX, PPT, ODP, PDF, DOCX, DOC, ODT, TXT and photos of a page (OCR).
-- Writes multiple-choice and written questions, each tied to a quote from the slides, and checks its own drafts. Spelling is checked offline with a Ukrainian dictionary.
+- Writes multiple-choice and written questions, each tied to a quote from the slides, and checks its own drafts. Spelling is checked offline with [pravopys](https://github.com/ddckiler/pravopys).
 - Gives every pupil a different variant and keeps near-duplicate questions out of the same one.
 - Grades written answers against criteria. A point needs a supporting quote from the pupil's answer, and the teacher can override any grade.
 - Exports grades to Excel and moves question banks between computers.
@@ -76,4 +76,4 @@ Made by Dmytro Dovhyi at [akula&Co](https://akulaco.com.ua). The program's page 
 
 ## License
 
-[MIT](LICENSE). The bundled dictionary and fonts have their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+[MIT](LICENSE). The bundled fonts and the spelling dictionary have their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
