@@ -3,6 +3,12 @@
   "version": "0.2.9",
   "description": "Offline AI quizzes from any presentation, for classrooms without internet",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ddckiler/testy.git"
+  },
+  "homepage": "https://akulaco.com.ua/testy",
+  "bugs": "https://github.com/ddckiler/testy/issues",
   "private": true,
   "type": "module",
   "engines": {

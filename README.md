@@ -1,5 +1,7 @@
 # Testy
 
+[![CI](https://github.com/ddckiler/testy/actions/workflows/ci.yml/badge.svg)](https://github.com/ddckiler/testy/actions/workflows/ci.yml)
+
 Offline AI quizzes from any presentation, for classrooms without internet.
 
 A teacher drops in a presentation. A language model running on the teacher's own laptop writes a question bank from it. Pupils join over the classroom Wi-Fi from their phones, each gets a different variant, and the grades are ready when the lesson ends. No cloud, no accounts and no network requests while it runs.
@@ -70,7 +72,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The teacher's guide, in Ukrainian, is in
 
 ## Who makes it
 
-Made by Dmytro Dovhyi at [akula&Co](https://akulaco.com.ua).
+Made by Dmytro Dovhyi at [akula&Co](https://akulaco.com.ua). The program's page in Ukrainian: [akulaco.com.ua/testy](https://akulaco.com.ua/testy).
 
 ## License
 

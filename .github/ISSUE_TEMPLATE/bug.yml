@@ -1,0 +1,23 @@
+name: Bug report / Повідомити про помилку
+description: Something does not work / Щось не працює
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened / Що сталося
+      description: Steps, what you expected, what you saw. No real pupils' names or grades, please. / Кроки, чого очікували, що побачили. Без справжніх імен і оцінок учнів.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Testy version / Версія
+      placeholder: 0.2.9
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Computer / Комп'ютер
+      placeholder: Windows 11, 16 GB RAM, RTX 3060
