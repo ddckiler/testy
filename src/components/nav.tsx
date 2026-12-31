@@ -118,7 +118,7 @@ export function Briefing() {
                   ["Презентація.", "Киньте PowerPoint, PDF чи Word, вимкніть зайві слайди."],
                   ["Тест.", "Виберіть складність і кількість питань — ШІ складе банк. Перегляньте його: невдале питання виправте чи приберіть одним кліком."],
                   ["Збір.", "Учні під’єднуються до Wi-Fi класу, сканують QR-код і вписують ім’я та прізвище. Коли всі на радарі — «Почати тест для всіх»."],
-                  ["Оцінки.", "Ставляться самі. Письмові з позначкою «перевірте» підтвердіть, і — в Excel."],
+                  ["Оцінки.", "Ставляться самі. Письмові з позначкою «перевірте» підтвердьте, і — в Excel."],
                 ].map(([b, t], i) => (
                   <li key={b} className="relative flex animate-rise gap-3.5" style={{ animationDelay: `${0.1 * (i + 1)}s` }}>
                     <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-olive font-mono text-sm font-bold text-[#F2ECD9]">{i + 1}</span>
