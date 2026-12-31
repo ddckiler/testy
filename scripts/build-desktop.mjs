@@ -43,14 +43,12 @@ for (const name of readdirSync(join(out, "teacher"))) if (!TEACHER_KEEP.has(name
 // 2. Сервер учня і worker — по одному файлу, нативне й pdf.js — окремо.
 const banner = { js: 'import { createRequire as __cr } from "node:module"; const require = __cr(import.meta.url);' };
 for (const [entry, file] of [["src/pupil/server.ts", "pupil.mjs"], ["src/worker/main.ts", "worker.mjs"]]) {
-  await build({ entryPoints: [join(root, entry)], outfile: join(out, "server", file), bundle: true, platform: "node", format: "esm", target: "node22", external: ["better-sqlite3", "pdfjs-dist", "tesseract.js", "@tesseract.js-data/ukr", "@tesseract.js-data/eng", "hunspell-asm"], banner, logLevel: "warning", legalComments: "none" });
+  await build({ entryPoints: [join(root, entry)], outfile: join(out, "server", file), bundle: true, platform: "node", format: "esm", target: "node22", external: ["better-sqlite3", "pdfjs-dist", "tesseract.js", "@tesseract.js-data/ukr", "@tesseract.js-data/eng", "pravopys"], banner, logLevel: "warning", legalComments: "none" });
 }
-writeFileSync(join(out, "server/package.json"), JSON.stringify({ name: "testy-server", private: true, type: "module", dependencies: Object.fromEntries(["better-sqlite3", "pdfjs-dist", "tesseract.js", "@tesseract.js-data/ukr", "@tesseract.js-data/eng", "hunspell-asm"].map((n) => [n, versionOf(n)])) }, null, 1));
+writeFileSync(join(out, "server/package.json"), JSON.stringify({ name: "testy-server", private: true, type: "module", dependencies: Object.fromEntries(["better-sqlite3", "pdfjs-dist", "tesseract.js", "@tesseract.js-data/ukr", "@tesseract.js-data/eng", "pravopys"].map((n) => [n, versionOf(n)])) }, null, 1));
 // Під Windows npm має брати необов'язкові пакети для win32-x64 (напр. @napi-rs/canvas від pdf.js), а не для Мака.
 sh(`npm install --omit=dev --no-audit --no-fund${platform === "win32" ? " --os=win32 --cpu=x64" : ""}`, join(out, "server"));
 cpSync(join(root, "prisma/migrations"), join(out, "server/prisma/migrations"), { recursive: true });
-// Словник правопису (Hunspell uk_UA, MPL 1.1) — worker знаходить його за TESTY_DICT_DIR.
-cpSync(join(root, "src/dict"), join(out, "server/dict"), { recursive: true });
 
 // 3. Сторінка учня.
 sh("node scripts/build-pupil.mjs");

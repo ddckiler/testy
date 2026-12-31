@@ -22,7 +22,7 @@ for (const part of ["teacher", "server"]) {
   if (!existsSync(from)) throw new Error(`немає ${from}`);
   cpSync(from, to, { recursive: true, filter: (src) => !src.includes(`${"/"}.bin`) });
 }
-for (const f of ["resources/server/node_modules/better-sqlite3/build/Release/better_sqlite3.node", "resources/teacher/node_modules/better-sqlite3/build/Release/better_sqlite3.node", "resources/node/node.exe", "resources/llama/vulkan/llama-server.exe", "resources/llama/cpu/llama-server.exe", "resources/teacher/server.js", "resources/server/pupil.mjs", "resources/server/worker.mjs", "resources/server/dict/uk_UA.dic", "resources/server/node_modules/hunspell-asm/package.json"])
+for (const f of ["resources/server/node_modules/better-sqlite3/build/Release/better_sqlite3.node", "resources/teacher/node_modules/better-sqlite3/build/Release/better_sqlite3.node", "resources/node/node.exe", "resources/llama/vulkan/llama-server.exe", "resources/llama/cpu/llama-server.exe", "resources/teacher/server.js", "resources/server/pupil.mjs", "resources/server/worker.mjs", "resources/server/node_modules/pravopys/dict/uk_UA.dic", "resources/server/node_modules/hunspell-wasm/wasm/hunspell.wasm"])
   if (!existsSync(join(unpacked, f))) throw new Error(`в інсталяторі бракує ${f}`);
 // Нічого зайвого поруч із сервером учителя: внутрішні документи й бази розробки не мають поїхати до людей.
 const extra = readdirSync(join(unpacked, "resources/teacher")).filter((n) => ![".next", "node_modules", "package.json", "server.js"].includes(n));
